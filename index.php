@@ -653,7 +653,7 @@ body.cine{--bg:#0A0D13;--surface:#151A24;--ink:#F4F6FA;--ink2:#AAB3C5;--line:#25
 .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px 12px;padding:6px 4vw 20px}
 .chead{padding:16px 4vw 0}.chead h2{margin:0;font-size:1.5rem}.chead p{margin:4px 0 0;color:var(--ink2)}
 .cine .state{margin:30px 4vw;background:var(--surface);border-color:var(--line);color:var(--ink2)}.cine .state strong{color:#fff}
-.vsw{margin:30px 4vw 0;text-align:center;font-size:14px}.vsw a{color:var(--ink2)}
+.vsw{position:relative;z-index:3;margin:30px 4vw 40px;text-align:center;font-size:14px}.vsw a{display:inline-block;padding:8px 12px}.vsw a{color:var(--ink2)}
 @media(max-width:640px){.hero{min-height:62vh}.hero .hc{padding-bottom:6vh}.cine .top .in{padding:10px 16px}}
 CSS;
 }
