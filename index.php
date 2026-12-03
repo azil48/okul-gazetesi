@@ -236,6 +236,30 @@ function rm_file($f)
     @unlink($d . '/uploads/' . basename($f['stored']));
     foreach ((array)glob($d . '/thumbs/' . pathinfo($f['stored'], PATHINFO_FILENAME) . '_*.jpg') as $t) @unlink($t);
 }
+function shrink_image($path, $max = 1800)
+{
+    $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+    if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true) || !function_exists('imagecreatefromstring') || !function_exists('imagescale')) return;
+    $info = @getimagesize($path);
+    if (!$info || max($info[0], $info[1]) <= $max) return;
+    if ($info[0] * $info[1] > 60000000) return;
+    $im = @imagecreatefromstring((string)@file_get_contents($path));
+    if (!$im) return;
+    if (function_exists('exif_read_data') && ($ext === 'jpg' || $ext === 'jpeg')) {
+        $ex = @exif_read_data($path);
+        $o = isset($ex['Orientation']) ? (int)$ex['Orientation'] : 1;
+        $deg = [3 => 180, 6 => -90, 8 => 90];
+        if (isset($deg[$o])) { $r = @imagerotate($im, $deg[$o], 0); if ($r) $im = $r; }
+    }
+    $w = imagesx($im); $h = imagesy($im);
+    $sc = $w >= $h ? @imagescale($im, $max) : @imagescale($im, (int)round($w * $max / $h), $max);
+    if (!$sc) return;
+    $tmp = $path . '.tmp';
+    if ($ext === 'png') { imagesavealpha($sc, true); $ok = @imagepng($sc, $tmp, 7); }
+    elseif ($ext === 'webp' && function_exists('imagewebp')) $ok = @imagewebp($sc, $tmp, 86);
+    else $ok = @imagejpeg($sc, $tmp, 86);
+    if ($ok && is_file($tmp) && filesize($tmp) > 0 && filesize($tmp) < filesize($path)) @rename($tmp, $path); else @unlink($tmp);
+}
 function thumb_path($f, $w)
 {
     $src = data_dir() . '/uploads/' . basename($f['stored']);
@@ -980,6 +1004,8 @@ function page_news_form()
             foreach ($ups as $up) {
                 $stored = bin2hex(random_bytes(16)) . '.' . $up['ext'];
                 if (move_uploaded_file($up['tmp'], data_dir() . '/uploads/' . $stored)) {
+                    shrink_image(data_dir() . '/uploads/' . $stored);
+                    $up['size'] = (int)@filesize(data_dir() . '/uploads/' . $stored);
                     q('INSERT INTO files(news_id,kind,orig,stored,size,created_at) VALUES(?,?,?,?,?,?)', [$nid, $up['kind'], $up['orig'], $stored, $up['size'], $now]);
                 } else $bad[] = $up['orig'];
             }
@@ -1522,6 +1548,7 @@ function page_import()
             $in = $zip->getStream($zn); $dst = @fopen(data_dir() . '/uploads/' . $stored, 'wb');
             if (!$in || !$dst) { $bad[] = $title . ': ' . $orig . ' yazılamadı'; continue; }
             stream_copy_to_stream($in, $dst); fclose($in); fclose($dst);
+            if ($kind === 'image') shrink_image(data_dir() . '/uploads/' . $stored);
             q('INSERT INTO files(news_id,kind,orig,stored,size,created_at) VALUES(?,?,?,?,?,?)', [$nid, $kind, mb_substr(basename($orig), 0, 150), $stored, filesize(data_dir() . '/uploads/' . $stored), $created]);
             $nFiles++;
         }
