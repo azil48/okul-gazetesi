@@ -80,6 +80,10 @@ function db()
     CREATE INDEX IF NOT EXISTS links_news ON links(news_id);
     CREATE INDEX IF NOT EXISTS news_date ON news(news_date);
     CREATE INDEX IF NOT EXISTS files_news ON files(news_id);");
+    $have = [];
+    foreach ($pdo->query('PRAGMA table_info(news)') as $c) $have[$c['name']] = 1;
+    foreach (['scope' => "TEXT NOT NULL DEFAULT ''", 'etype' => "TEXT NOT NULL DEFAULT ''", 'etype_other' => "TEXT NOT NULL DEFAULT ''", 'awarded' => 'INTEGER NOT NULL DEFAULT 0', 'degree' => "TEXT NOT NULL DEFAULT ''", 'students' => "TEXT NOT NULL DEFAULT ''", 'teachers' => "TEXT NOT NULL DEFAULT ''"] as $col => $def)
+        if (!isset($have[$col])) $pdo->exec("ALTER TABLE news ADD COLUMN $col $def");
     return $pdo;
 }
 function q($sql, array $a = []) { $s = db()->prepare($sql); $s->execute($a); return $s; }
@@ -707,6 +711,9 @@ body.cine{--bg:#0A0D13;--surface:#151A24;--ink:#F4F6FA;--ink2:#AAB3C5;--line:#25
 .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px 12px;padding:6px 4vw 20px}
 .chead{padding:16px 4vw 0}.chead h2{margin:0;font-size:1.5rem}.chead p{margin:4px 0 0;color:var(--ink2)}
 .cine .state{margin:30px 4vw;background:var(--surface);border-color:var(--line);color:var(--ink2)}.cine .state strong{color:#fff}
+.evf{border:1px solid var(--line);border-radius:var(--r);padding:4px 18px 16px;margin:22px 0 0;background:var(--surface)}.evf legend{font-weight:700;padding:0 8px}.evf legend small{font-weight:400;color:var(--ink2)}.chk{display:flex;gap:10px;align-items:center;margin:18px 0 6px;font-weight:600}.chk input{width:20px;height:20px}
+.evi{margin:0 0 22px;padding:14px 18px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}.evi dl{margin:0;display:flex;flex-wrap:wrap;gap:12px 32px}.evi dt{font-size:13px;color:var(--ink2)}.evi dd{margin:2px 0 0;font-weight:700}.evi .wide{flex-basis:100%}.evi.aw{border-color:var(--mark);background:#FFF8E5}.evi .dg dd{font-size:1.25rem;color:var(--navy)}
+.cc .aw{position:absolute;left:8px;top:8px;background:var(--mark);color:#3b2a00;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px}
 .vsw{position:relative;z-index:3;margin:30px 4vw 40px;text-align:center;font-size:14px}.vsw a{display:inline-block;padding:8px 12px}.vsw a{color:var(--ink2)}
 @media(max-width:640px){.hero{min-height:62vh}.hero .hc{padding-bottom:6vh}.cine .top .in{padding:10px 16px}}
 CSS;
@@ -720,8 +727,9 @@ function cine_card($n, $cover, $c, $yt)
     $by = by_of($n);
     $meta = e(tr_date($n['news_date'])) . ($by !== '' ? ' · ' . e($by) : '');
     $badge = isset($c['image']) && $c['image'] > 1 ? '<span class="n">' . icon('image') . (int)$c['image'] . '</span>' : '';
+    if ((int)$n['awarded'] === 1) $badge .= '<span class="aw">Derece' . ($n['degree'] !== '' ? ': ' . e($n['degree']) : '') . '</span>';
     if ($cover) $inner = '<span class="ci"><img src="?f=' . (int)$cover . '&amp;w=640" alt="" loading="lazy">' . $badge . '</span>';
-    else $inner = '<span class="ci t c' . ((int)$n['id'] % 6) . '"><b>' . e($n['title']) . '</b></span>';
+    else $inner = '<span class="ci t c' . ((int)$n['id'] % 6) . '"><b>' . e($n['title']) . '</b>' . $badge . '</span>';
     return '<a class="cc" href="' . $href . '">' . $inner . '<span class="cb"><b>' . e($n['title']) . '</b><small>' . $meta . '</small></span>'
         . '<span class="hv"><b>' . e($n['title']) . '</b><span>' . e(excerpt($n['body'], 140)) . '</span></span></a>';
 }
@@ -887,6 +895,29 @@ function page_home_classic()
     foot();
 }
 
+const SCOPES = ['il' => 'İl', 'ilce' => 'İlçe', 'bolge' => 'Bölge', 'ulusal' => 'Ulusal', 'uluslararasi' => 'Uluslararası'];
+const ETYPES = ['siir' => 'Şiir', 'kompozisyon' => 'Kompozisyon', 'robot' => 'Robot yarışması', 'sinema' => 'Sinema', 'diger' => 'Diğer (belirtiniz)'];
+function etype_label($n)
+{
+    if ($n['etype'] === 'diger') return $n['etype_other'] !== '' ? $n['etype_other'] : 'Diğer';
+    return isset(ETYPES[$n['etype']]) ? ETYPES[$n['etype']] : '';
+}
+function event_info_html($n)
+{
+    $scope = isset(SCOPES[$n['scope']]) ? SCOPES[$n['scope']] : '';
+    $et = etype_label($n);
+    $aw = (int)$n['awarded'] === 1;
+    if ($scope === '' && $et === '' && !$aw) return '';
+    $o = '<section class="evi' . ($aw ? ' aw' : '') . '" aria-label="Etkinlik bilgileri"><dl>';
+    if ($et !== '') $o .= '<div><dt>Etkinlik türü</dt><dd>' . e($et) . '</dd></div>';
+    if ($scope !== '') $o .= '<div><dt>Etkinlik kapsamı</dt><dd>' . e($scope) . '</dd></div>';
+    if ($aw) {
+        $o .= '<div class="dg"><dt>Derece</dt><dd>' . e($n['degree']) . '</dd></div>';
+        if (trim($n['students']) !== '') $o .= '<div class="wide"><dt>Derece alan öğrenciler</dt><dd>' . nl2br(e($n['students'])) . '</dd></div>';
+        if (trim($n['teachers']) !== '') $o .= '<div class="wide"><dt>Derece alan öğrencilerin öğretmenleri</dt><dd>' . nl2br(e($n['teachers'])) . '</dd></div>';
+    }
+    return $o . '</dl></section>';
+}
 function page_news()
 {
     need_login();
@@ -906,6 +937,7 @@ function page_news()
             . '<form method="post" action="?p=news_delete&amp;id=' . (int)$n['id'] . '">' . csrf_field() . '<button class="btn small danger" type="submit" data-arm="Silmeyi onayla">Sil</button></form></div>';
     }
     echo '</div>';
+    echo event_info_html($n);
     if ($imgs) echo '<a class="big" href="?f=' . (int)$imgs[0]['id'] . '" data-lb><img src="?f=' . (int)$imgs[0]['id'] . '&amp;w=1200" alt="' . e($n['title']) . '"></a>';
     echo '<div class="read">' . fmt_body($n['body']) . '</div>';
     if (count($imgs) > 1) {
@@ -973,6 +1005,8 @@ function page_news_form()
     }
     $u = me();
     $v = ['title' => $n ? $n['title'] : '', 'date' => $n ? $n['news_date'] : date('Y-m-d'), 'body' => $n ? $n['body'] : '', 'author' => $n ? (string)$n['author'] : $u['name']];
+    foreach (['scope', 'etype', 'etype_other', 'degree', 'students', 'teachers'] as $k) $v[$k] = $n ? (string)$n[$k] : '';
+    $v['awarded'] = $n ? (int)$n['awarded'] : 0;
     $v['yt'] = $n ? implode("\n", array_map(function ($r) { return 'https://youtu.be/' . $r['yt']; }, rows('SELECT yt FROM links WHERE news_id=? ORDER BY id', [$n['id']]))) : '';
     $err = [];
     if (is_post()) {
@@ -983,6 +1017,25 @@ function page_news_form()
         }
         check_csrf();
         $v = ['title' => trim((string)$_POST['title']), 'date' => (string)$_POST['date'], 'body' => trim((string)$_POST['body']), 'author' => trim((string)$_POST['author'])];
+        $v['scope'] = (string)(isset($_POST['scope']) ? $_POST['scope'] : '');
+        $v['etype'] = (string)(isset($_POST['etype']) ? $_POST['etype'] : '');
+        $v['etype_other'] = trim((string)(isset($_POST['etype_other']) ? $_POST['etype_other'] : ''));
+        $v['awarded'] = !empty($_POST['awarded']) ? 1 : 0;
+        $v['degree'] = trim((string)(isset($_POST['degree']) ? $_POST['degree'] : ''));
+        $v['students'] = trim((string)(isset($_POST['students']) ? $_POST['students'] : ''));
+        $v['teachers'] = trim((string)(isset($_POST['teachers']) ? $_POST['teachers'] : ''));
+        if ($v['scope'] !== '' && !isset(SCOPES[$v['scope']])) $v['scope'] = '';
+        if ($v['etype'] !== '' && !isset(ETYPES[$v['etype']])) $v['etype'] = '';
+        if ($v['etype'] !== 'diger') $v['etype_other'] = '';
+        if ($v['etype'] === 'diger' && $v['etype_other'] === '') $err[] = 'Etkinlik türü "Diğer" ise türünü yazın.';
+        if ($v['awarded']) {
+            if ($v['degree'] === '') $err[] = 'Derece alındıysa dereceyi yazın (örn. 1.lik, 2.lik, 3.lük, mansiyon).';
+            if ($v['scope'] === '') $err[] = 'Derece alındıysa etkinlik kapsamını seçin.';
+            if ($v['etype'] === '') $err[] = 'Derece alındıysa etkinlik türünü seçin.';
+            if ($v['students'] === '') $err[] = 'Derece alındıysa derece alan öğrenci(ler)in adını yazın.';
+            if ($v['teachers'] === '') $err[] = 'Derece alındıysa öğrencilerin öğretmen(ler)ini yazın.';
+        } else { $v['degree'] = ''; $v['students'] = ''; $v['teachers'] = ''; }
+        foreach (['degree' => 80, 'etype_other' => 80, 'students' => 1000, 'teachers' => 1000] as $k => $mx) if (mb_strlen($v[$k]) > $mx) $err[] = 'Çok uzun bir bilgi girildi (en çok ' . $mx . ' karakter).';
         if ($v['title'] === '') $err[] = 'Haber başlığını yazın.';
         if (mb_strlen($v['title']) > 160) $err[] = 'Başlık en çok 160 karakter olabilir.';
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $v['date']) || !strtotime($v['date'])) $err[] = 'Geçerli bir tarih seçin.';
@@ -1018,10 +1071,10 @@ function page_news_form()
         if (!$err) {
             $now = time();
             if ($n) {
-                q('UPDATE news SET title=?,body=?,news_date=?,author=?,updated_at=? WHERE id=?', [$v['title'], $v['body'], $v['date'], $v['author'], $now, $n['id']]);
+                q('UPDATE news SET title=?,body=?,news_date=?,author=?,scope=?,etype=?,etype_other=?,awarded=?,degree=?,students=?,teachers=?,updated_at=? WHERE id=?', [$v['title'], $v['body'], $v['date'], $v['author'], $v['scope'], $v['etype'], $v['etype_other'], $v['awarded'], $v['degree'], $v['students'], $v['teachers'], $now, $n['id']]);
                 $nid = (int)$n['id'];
             } else {
-                q('INSERT INTO news(title,body,news_date,author,user_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?)', [$v['title'], $v['body'], $v['date'], $v['author'], $u['id'], $now, $now]);
+                q('INSERT INTO news(title,body,news_date,author,scope,etype,etype_other,awarded,degree,students,teachers,user_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)', [$v['title'], $v['body'], $v['date'], $v['author'], $v['scope'], $v['etype'], $v['etype_other'], $v['awarded'], $v['degree'], $v['students'], $v['teachers'], $u['id'], $now, $now]);
                 $nid = (int)db()->lastInsertId();
             }
             q('DELETE FROM links WHERE news_id=?', [$nid]);
@@ -1058,6 +1111,19 @@ function page_news_form()
     echo '<div class="two"><div><label class="lab" for="date">Haber tarihi</label><input class="field" id="date" name="date" type="date" value="' . e($v['date']) . '" required></div>'
         . '<div><label class="lab" for="author">Haberi ekleyen</label><input class="field" id="author" name="author" maxlength="80" value="' . e($v['author']) . '" placeholder="Ad Soyad"></div></div>';
     echo '<label class="lab" for="body">Haber metni</label><p class="fh">Etkinlik hakkında mümkün olduğunca detaylı bilgi yazınız.</p><textarea class="field" id="body" name="body" maxlength="20000" placeholder="Etkinlik ne zaman ve nerede yapıldı, kimler katıldı, neler yapıldı?" required>' . e($v['body']) . '</textarea>';
+    echo '<fieldset class="evf"><legend>Etkinlik bilgileri <small>(isteğe bağlı; derece alındıysa zorunlu)</small></legend><div class="two">';
+    echo '<div><label class="lab" for="etype">Etkinlik türü</label><select class="field" id="etype" name="etype"><option value="">Seçiniz</option>';
+    foreach (ETYPES as $k => $lb) echo '<option value="' . e($k) . '"' . ($v['etype'] === $k ? ' selected' : '') . '>' . e($lb) . '</option>';
+    echo '</select></div><div><label class="lab" for="scope">Etkinlik kapsamı</label><select class="field" id="scope" name="scope"><option value="">Seçiniz</option>';
+    foreach (SCOPES as $k => $lb) echo '<option value="' . e($k) . '"' . ($v['scope'] === $k ? ' selected' : '') . '>' . e($lb) . '</option>';
+    echo '</select></div></div>';
+    echo '<div id="etOther"><label class="lab" for="etype_other">Etkinlik türünü belirtiniz</label><input class="field" id="etype_other" name="etype_other" maxlength="80" value="' . e($v['etype_other']) . '" placeholder="Örn. Resim yarışması"></div>';
+    echo '<label class="chk"><input type="checkbox" id="awarded" name="awarded" value="1"' . ($v['awarded'] ? ' checked' : '') . '> Bu etkinlikte derece alındı</label>';
+    echo '<div id="awBox"><p class="fh">Derece alındıysa aşağıdaki bilgileri ve yukarıdaki etkinlik türü ile kapsamını eksiksiz doldurunuz.</p>'
+        . '<label class="lab" for="degree">Alınan derece</label><input class="field" id="degree" name="degree" maxlength="80" value="' . e($v['degree']) . '" placeholder="Örn. 1.lik, 2.lik, 3.lük, mansiyon">'
+        . '<label class="lab" for="students">Derece alan öğrenci(ler)</label><p class="fh">Her satıra bir öğrenci; sınıfını da yazabilirsiniz (örn. Ayşe Yılmaz - 10/A).</p><textarea class="field" id="students" name="students" rows="3" maxlength="1000" style="min-height:0">' . e($v['students']) . '</textarea>'
+        . '<label class="lab" for="teachers">Derece alan öğrencilerin öğretmen(ler)i</label><p class="fh">Her satıra bir öğretmen.</p><textarea class="field" id="teachers" name="teachers" rows="2" maxlength="1000" style="min-height:0">' . e($v['teachers']) . '</textarea></div></fieldset>';
+    echo '<script>(function(){var a=document.getElementById("awarded"),b=document.getElementById("awBox"),t=document.getElementById("etype"),o=document.getElementById("etOther");function u(){b.style.display=a.checked?"":"none";o.style.display=t.value==="diger"?"":"none";}a.addEventListener("change",u);t.addEventListener("change",u);u();})();</script>';
     if ($files) {
         echo '<label class="lab">Ekli dosyalar</label><div class="tiles">';
         foreach ($files as $f) {
@@ -1426,10 +1492,11 @@ function page_export()
             $p = data_dir() . '/uploads/' . basename($f['stored']);
             if (is_file($p)) { $z->addFile($p, "haberler/$dir/$nm"); $fl[] = $nm; }
         }
-        $txt = tr_date($n['news_date']) . "\n" . $n['title'] . "\nEkleyen: " . $n['author'] . "\n\n" . $n['body'] . ($fl ? "\n\nDosyalar:\n- " . implode("\n- ", $fl) : '');
+        $ev = ($n['etype'] !== '' ? "\nEtkinlik türü: " . etype_label($n) : '') . ($n['scope'] !== '' && isset(SCOPES[$n['scope']]) ? "\nEtkinlik kapsamı: " . SCOPES[$n['scope']] : '') . ((int)$n['awarded'] ? "\nDerece: " . $n['degree'] . "\nDerece alan öğrenciler: " . str_replace("\n", ', ', $n['students']) . "\nÖğretmenler: " . str_replace("\n", ', ', $n['teachers']) : '');
+        $txt = tr_date($n['news_date']) . "\n" . $n['title'] . "\nEkleyen: " . $n['author'] . $ev . "\n\n" . $n['body'] . ($fl ? "\n\nDosyalar:\n- " . implode("\n- ", $fl) : '');
         $z->addFromString("haberler/$dir/haber.txt", $txt);
         $all[] = $txt;
-        $json[] = ['id' => (int)$n['id'], 'baslik' => $n['title'], 'tarih' => $n['news_date'], 'ekleyen' => $n['author'], 'kaydeden' => $n['username'], 'metin' => $n['body'], 'klasor' => $dir, 'dosyalar' => $fl, 'youtube' => array_map(function ($r) { return 'https://youtu.be/' . $r['yt']; }, rows('SELECT yt FROM links WHERE news_id=? ORDER BY id', [$n['id']]))];
+        $json[] = ['id' => (int)$n['id'], 'baslik' => $n['title'], 'tarih' => $n['news_date'], 'ekleyen' => $n['author'], 'kaydeden' => $n['username'], 'metin' => $n['body'], 'tur' => $n['etype'], 'tur_diger' => $n['etype_other'], 'kapsam' => $n['scope'], 'derece_alindi' => (int)$n['awarded'], 'derece' => $n['degree'], 'ogrenciler' => $n['students'], 'ogretmenler' => $n['teachers'], 'klasor' => $dir, 'dosyalar' => $fl, 'youtube' => array_map(function ($r) { return 'https://youtu.be/' . $r['yt']; }, rows('SELECT yt FROM links WHERE news_id=? ORDER BY id', [$n['id']]))];
     }
     $z->addFromString('tum-haberler.txt', implode("\n\n----------------------------------------\n\n", $all));
     $z->addFromString('haberler.json', json_encode($json, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
@@ -1574,7 +1641,10 @@ function page_import()
         }
 
         db()->beginTransaction();
-        q('INSERT INTO news(title,body,news_date,author,user_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?)', [mb_substr($title, 0, 160), mb_substr($body, 0, 20000), $date, mb_substr($author, 0, 80), $u['id'], $created, $created]);
+        $ix = function ($k, $mx) use ($n, $old) { return $old || !isset($n[$k]) ? '' : mb_substr(trim((string)$n[$k]), 0, $mx); };
+        $isc = $ix('kapsam', 20); if (!isset(SCOPES[$isc])) $isc = '';
+        $ity = $ix('tur', 20); if (!isset(ETYPES[$ity])) $ity = '';
+        q('INSERT INTO news(title,body,news_date,author,scope,etype,etype_other,awarded,degree,students,teachers,user_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)', [mb_substr($title, 0, 160), mb_substr($body, 0, 20000), $date, mb_substr($author, 0, 80), $isc, $ity, $ity === 'diger' ? $ix('tur_diger', 80) : '', !$old && !empty($n['derece_alindi']) ? 1 : 0, $ix('derece', 80), $ix('ogrenciler', 1000), $ix('ogretmenler', 1000), $u['id'], $created, $created]);
         $nid = (int)db()->lastInsertId();
         if (!$old && !empty($n['youtube']) && is_array($n['youtube'])) {
             $seen = [];
