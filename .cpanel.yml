@@ -1,0 +1,5 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/gmtalokul/public_html/
+    - /bin/cp index.php $DEPLOYPATH
