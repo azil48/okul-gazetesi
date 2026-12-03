@@ -94,13 +94,6 @@ function setting($k)
     return $c[$k];
 }
 function limits() { return ['image' => setting('max_photos'), 'video' => setting('max_videos'), 'doc' => setting('max_docs'), 'video_mb' => setting('max_video_mb')]; }
-const NOTIFY_DEFAULT = 'mustafakaya@icloud.com';
-function notify_email()
-{
-    $r = row('SELECT v FROM settings WHERE k=?', ['notify_email']);
-    $v = $r ? trim((string)$r['v']) : NOTIFY_DEFAULT;
-    return filter_var($v, FILTER_VALIDATE_EMAIL) ? $v : '';
-}
 function ntfy_topic($create = true)
 {
     $r = row('SELECT v FROM settings WHERE k=?', ['ntfy_topic']);
@@ -123,16 +116,7 @@ function ntfy_send($title, $msg, $click = '')
 }
 function notify($subject, array $lines, $click = '')
 {
-    try {
-        ntfy_send($subject, implode("\n", array_slice($lines, 1, 2)), $click);
-        $to = notify_email();
-        if ($to === '') return;
-        $host = preg_replace('/[^a-z0-9.\-]/i', '', isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'localhost');
-        $u = me();
-        $body = implode("\n", $lines) . "\n\nİşlemi yapan: " . ($u ? $u['username'] : '-') . "\nSaat: " . date('d.m.Y H:i') . "\n\nBu mesaj okul gazetesi sisteminden otomatik gönderildi. Kapatmak için Ayarlar sayfasındaki bildirim e-postasını boşaltın.";
-        $hdr = "From: Okul Gazetesi <noreply@$host>\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\nX-Mailer: okul-gazetesi";
-        @mail($to, '=?UTF-8?B?' . base64_encode('[Okul Gazetesi] ' . $subject) . '?=', $body, $hdr, '-fnoreply@' . $host);
-    } catch (Throwable $e) { /* bildirim başarısız olsa da işlem sürer */ }
+    try { ntfy_send($subject, implode("\n", array_slice($lines, 1, 2)), $click); } catch (Throwable $e) { /* bildirim başarısız olsa da işlem sürer */ }
 }
 function news_url($id)
 {
@@ -1483,11 +1467,8 @@ function page_settings()
             if ($raw === '' || !ctype_digit($raw) || (int)$raw < $m[1] || (int)$raw > $m[2]) $err[] = $m[0] . ': ' . $m[1] . ' ile ' . $m[2] . ' arasında bir sayı yazın.';
             else $vals[$k] = (int)$raw;
         }
-        $ne = trim((string)(isset($_POST['notify_email']) ? $_POST['notify_email'] : ''));
-        if ($ne !== '' && !filter_var($ne, FILTER_VALIDATE_EMAIL)) $err[] = 'Bildirim e-postası geçerli bir adres olmalı.';
         if (!$err) {
             foreach ($vals as $k => $v) q('INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)', [$k, (string)$v]);
-            q('INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)', ['notify_email', $ne]);
             if (isset($_POST['ntfy_off'])) q('INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)', ['ntfy_topic', '']);
             elseif (isset($_POST['ntfy_new'])) q('INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)', ['ntfy_topic', 'gazete-' . bin2hex(random_bytes(10))]);
             else ntfy_topic();
@@ -1509,8 +1490,6 @@ function page_settings()
     if ($nt !== '') echo '<p class="hint" style="margin:6px 0;color:var(--ink2)">Telefonunuza ücretsiz <b>ntfy</b> uygulamasını kurun, “+” ile abone olun ve şu konu adını yazın (sunucu olarak ntfy.sh kalsın):</p><p style="margin:6px 0"><code style="font-size:1.05rem;user-select:all;background:var(--bg);padding:6px 10px;border-radius:8px">' . e($nt) . '</code></p><p class="hint" style="margin:6px 0;color:var(--ink2)">Bu ad bir parola gibidir, kimseyle paylaşmayın.</p><label style="display:block;margin:6px 0"><input type="checkbox" name="ntfy_new" value="1"> Konu adını yenile</label><label style="display:block;margin:6px 0"><input type="checkbox" name="ntfy_off" value="1"> Telefon bildirimini kapat</label>';
     else echo '<p class="hint" style="margin:6px 0;color:var(--ink2)">Telefon bildirimi kapalı. Kaydedince yeni bir konu adı oluşturulur.</p><label style="display:block;margin:6px 0"><input type="checkbox" name="ntfy_new" value="1"> Telefon bildirimini aç</label>';
     echo '</div>';
-    $nev = is_post() && isset($_POST['notify_email']) ? $_POST['notify_email'] : notify_email();
-    echo '<label class="lab" for="notify_email" style="margin-top:22px">Bildirim e-postası</label><input class="field" id="notify_email" name="notify_email" type="email" value="' . e($nev) . '" placeholder="ornek@eposta.com"><p class="hint" style="margin:6px 0 0;color:var(--ink2)">Haber eklendiğinde, düzenlendiğinde veya silindiğinde bu adrese e-posta gider. Boş bırakırsanız bildirim kapanır.</p>';
     echo '<p class="hint" style="margin:18px 0 0;color:var(--ink2)">Bu sınırlar yönetici dışındaki kullanıcılar için geçerlidir; yönetici sınırsız ekleyebilir. Daha önce eklenmiş haberler etkilenmez, yalnızca yeni eklenen dosyalar denetlenir.</p>';
     echo '<p style="margin:22px 0 0"><button class="btn primary" type="submit">Kaydet</button></p></form>';
     foot();
