@@ -1455,29 +1455,10 @@ function page_log()
     foot();
 }
 
-function page_export()
+function build_backup_zip($tmp)
 {
-    need_admin();
-    if (!class_exists('ZipArchive')) fail(500, 'Bu sunucuda zip desteği yok.');
-    if (!is_post()) {
-        head('Yedek', 'export');
-        echo '<div class="phead"><div><h1>Yedek</h1><p class="sub">Tüm arşivi bilgisayarınıza indirin.</p></div></div>'
-            . '<div class="panel"><p style="margin-top:0">Tüm haberleri, fotoğrafları, videoları ve belgeleri tek bir zip dosyası olarak indirir. Dosya boyutu arşivin büyüklüğüne bağlıdır.</p>'
-            . '<form method="post">' . csrf_field() . '<button class="btn primary" type="submit">Yedeği indir (zip)</button></form></div>'
-            . '<div class="phead"><div><h2 style="margin:0">Yedekten içe aktar</h2><p class="sub">Eski "Okul Gazetesi Haberleri" uygulamasından ya da bu sistemden aldığınız zip yedeğini yükleyin.</p></div></div>'
-            . '<div class="panel"><p style="margin-top:0">Haberler fotoğraf ve videolarıyla birlikte eklenir. Arşivde aynı başlık ve tarihle bir haber varsa o haber atlanır, yani aynı zipi iki kez yüklemek haberleri çoğaltmaz.</p>'
-            . '<form method="post" action="?p=import" enctype="multipart/form-data" id="impf">' . csrf_field()
-            . '<input class="field" type="file" name="zip" accept=".zip,application/zip" required style="margin-bottom:14px">'
-            . '<button class="btn primary" type="submit" id="impb">Yükle ve aktar</button></form></div>'
-            . '<script>document.getElementById("impf").addEventListener("submit",function(){var b=document.getElementById("impb");b.disabled=true;b.textContent="Aktarılıyor, bekleyin…";});</script>';
-        foot();
-        return;
-    }
-    check_csrf();
-    @set_time_limit(0);
-    $tmp = tempnam(sys_get_temp_dir(), 'gz');
     $z = new ZipArchive();
-    if ($z->open($tmp, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) fail(500, 'Zip oluşturulamadı.');
+    if ($z->open($tmp, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) return false;
     $used = []; $all = []; $json = [];
     foreach (rows('SELECT n.*, u.username FROM news n LEFT JOIN users u ON u.id=n.user_id ORDER BY n.news_date, n.id') as $n) {
         $base = $n['news_date'] . '-' . slug($n['title']);
@@ -1501,6 +1482,107 @@ function page_export()
     $z->addFromString('tum-haberler.txt', implode("\n\n----------------------------------------\n\n", $all));
     $z->addFromString('haberler.json', json_encode($json, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
     $z->close();
+    return true;
+}
+
+function backup_dir()
+{
+    $d = data_dir() . '/backups';
+    if (!is_dir($d)) {
+        @mkdir($d, 0750, true);
+        if (substr($d, 0, strlen(__DIR__)) === __DIR__) @file_put_contents("$d/.htaccess", "Require all denied\n");
+    }
+    return $d;
+}
+function data_sig()
+{
+    $a = row('SELECT COUNT(*) c, COALESCE(MAX(updated_at),0) m, COALESCE(SUM(id),0) s FROM news');
+    $b = row('SELECT COUNT(*) c, COALESCE(MAX(id),0) m, COALESCE(SUM(id),0) s FROM files');
+    $c = row('SELECT COUNT(*) c, COALESCE(SUM(id),0) s, COALESCE(MAX(id),0) m FROM links');
+    return md5(json_encode([$a, $b, $c]));
+}
+function kv_get($k) { $r = row('SELECT v FROM settings WHERE k=?', [$k]); return $r ? (string)$r['v'] : ''; }
+function kv_set($k, $v) { q('INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)', [$k, (string)$v]); }
+/* Günde en çok bir kez, yalnızca veri değiştiyse sunucuda yedek alır. En yeni 10 yedek saklanır. */
+function auto_backup_maybe()
+{
+    try {
+        if (!class_exists('ZipArchive')) return;
+        $today = date('Y-m-d');
+        if (kv_get('backup_day') === $today) return;
+        $sig = data_sig();
+        if (kv_get('backup_sig') === $sig) { kv_set('backup_day', $today); return; }
+        $lock = @fopen(data_dir() . '/backup.lock', 'c');
+        if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) return;
+        @set_time_limit(0);
+        $dst = backup_dir() . '/yedek-' . $today . '.zip';
+        $tmp = $dst . '.tmp';
+        if (build_backup_zip($tmp) && @rename($tmp, $dst)) {
+            kv_set('backup_sig', $sig); kv_set('backup_day', $today); kv_set('backup_last', (string)time());
+            logit('Otomatik yedek alındı: yedek-' . $today . '.zip');
+            $all = glob(backup_dir() . '/yedek-*.zip') ?: [];
+            rsort($all);
+            foreach (array_slice($all, 10) as $old) @unlink($old);
+        } else @unlink($tmp);
+        flock($lock, LOCK_UN); fclose($lock);
+    } catch (Throwable $e) { /* yedek başarısız olsa da site çalışır */ }
+}
+function page_backup_dl()
+{
+    need_admin();
+    $f = basename((string)(isset($_GET['d']) ? $_GET['d'] : ''));
+    $path = backup_dir() . '/' . $f;
+    if (!preg_match('/^yedek-\d{4}-\d{2}-\d{2}\.zip$/', $f) || !is_file($path)) fail(404, 'Yedek bulunamadı.');
+    logit('Sunucu yedeği indirildi: ' . $f);
+    session_write_close();
+    while (ob_get_level()) ob_end_clean();
+    header('Content-Type: application/zip');
+    header('Content-Disposition: attachment; filename="okul-gazetesi-' . $f . '"');
+    header('Content-Length: ' . filesize($path));
+    readfile($path);
+    exit;
+}
+
+function auto_backup_html()
+{
+    $fs = glob(backup_dir() . '/yedek-*.zip') ?: [];
+    rsort($fs);
+    $o = '<div class="phead"><div><h2 style="margin:0">Otomatik yedekler</h2><p class="sub">Sistem günde en çok bir kez, yalnızca yeni veri eklenmiş ya da değişmişse sunucuda yedek alır. En yeni 10 yedek saklanır.</p></div></div><div class="panel">';
+    if (!$fs) $o .= '<p style="margin:0">Henüz otomatik yedek yok. Veri ekleyip sisteme ilk girişten sonra ilk yedek alınır.</p>';
+    else {
+        $o .= '<ul style="list-style:none;margin:0;padding:0">';
+        foreach ($fs as $f) {
+            $b = basename($f);
+            $d = substr($b, 6, 10);
+            $o .= '<li style="display:flex;gap:14px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><span>' . e(tr_date($d)) . ' <small style="color:var(--ink2)">(' . e(human_size((int)filesize($f))) . ')</small></span><a class="btn small" href="?p=backup_dl&amp;d=' . e(rawurlencode($b)) . '">İndir</a></li>';
+        }
+        $o .= '</ul>';
+    }
+    return $o . '</div>';
+}
+function page_export()
+{
+    need_admin();
+    if (!class_exists('ZipArchive')) fail(500, 'Bu sunucuda zip desteği yok.');
+    if (!is_post()) {
+        head('Yedek', 'export');
+        echo '<div class="phead"><div><h1>Yedek</h1><p class="sub">Tüm arşivi bilgisayarınıza indirin.</p></div></div>'
+            . '<div class="panel"><p style="margin-top:0">Tüm haberleri, fotoğrafları, videoları ve belgeleri tek bir zip dosyası olarak indirir. Dosya boyutu arşivin büyüklüğüne bağlıdır.</p>'
+            . '<form method="post">' . csrf_field() . '<button class="btn primary" type="submit">Yedeği indir (zip)</button></form></div>'
+            . auto_backup_html()
+            . '<div class="phead"><div><h2 style="margin:0">Yedekten içe aktar</h2><p class="sub">Eski "Okul Gazetesi Haberleri" uygulamasından ya da bu sistemden aldığınız zip yedeğini yükleyin.</p></div></div>'
+            . '<div class="panel"><p style="margin-top:0">Haberler fotoğraf ve videolarıyla birlikte eklenir. Arşivde aynı başlık ve tarihle bir haber varsa o haber atlanır, yani aynı zipi iki kez yüklemek haberleri çoğaltmaz.</p>'
+            . '<form method="post" action="?p=import" enctype="multipart/form-data" id="impf">' . csrf_field()
+            . '<input class="field" type="file" name="zip" accept=".zip,application/zip" required style="margin-bottom:14px">'
+            . '<button class="btn primary" type="submit" id="impb">Yükle ve aktar</button></form></div>'
+            . '<script>document.getElementById("impf").addEventListener("submit",function(){var b=document.getElementById("impb");b.disabled=true;b.textContent="Aktarılıyor, bekleyin…";});</script>';
+        foot();
+        return;
+    }
+    check_csrf();
+    @set_time_limit(0);
+    $tmp = tempnam(sys_get_temp_dir(), 'gz');
+    if (!build_backup_zip($tmp)) fail(500, 'Zip oluşturulamadı.');
     logit('Yedek indirildi');
     $fn = 'okul-gazetesi-yedek-' . date('Y-m-d') . '.zip';
     session_write_close();
@@ -1689,7 +1771,8 @@ session_start();
 
 if (isset($_GET['f'])) page_file();
 $p = isset($_GET['p']) ? $_GET['p'] : 'home';
-$routes = ['home', 'login', 'setup', 'logout', 'news', 'news_form', 'news_delete', 'users', 'user', 'account', 'log', 'export', 'import', 'settings'];
+$routes = ['home', 'login', 'setup', 'logout', 'news', 'news_form', 'news_delete', 'users', 'user', 'account', 'log', 'export', 'import', 'settings', 'backup_dl'];
 if (!in_array($p, $routes, true)) $p = 'home';
 if ($p === 'home' && !me()) $p = 'login';
+if (me() && !is_post() && $p !== 'backup_dl' && $p !== 'export') register_shutdown_function(function () { @session_write_close(); if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request(); auto_backup_maybe(); });
 call_user_func('page_' . $p);
