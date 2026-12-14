@@ -1146,14 +1146,14 @@ function page_news_form()
         $LIMJS = json_encode(['lim' => ['image' => $LM['image'], 'video' => $LM['video'], 'doc' => $LM['doc']], 'mb' => $LM['video_mb'], 'have' => $have]);
     }
     if (can('photo')) {
-        echo '<label class="lab" for="media">Fotoğraf ve videolar</label><label class="drop">' . icon('upload') . '<div><b>Dosya seçin veya buraya bırakın</b><span>Fotoğraflar otomatik küçültülür. Video mp4, webm veya mov.' . $limHint . '</span></div>'
-            . '<input id="media" name="media[]" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"></label><div class="sels" id="mediaSel"></div>';
+        echo '<label class="lab" for="media">Fotoğraf ve videolar</label><label class="drop">' . icon('upload') . '<div><b>Fotoğraf / video seç</b><span>Telefonda galeri açılır, bilgisayarda dosyaları buraya bırakabilirsiniz. Fotoğraflar otomatik küçültülür. Video mp4, webm veya mov.' . $limHint . '</span></div>'
+            . '<input id="media" name="media[]" type="file" multiple accept="image/*,video/*"></label><div class="sels" id="mediaSel"></div>';
     }
     echo '<label class="lab" for="yt">YouTube bağlantıları</label><textarea class="field" id="yt" name="yt" rows="2" style="min-height:0" placeholder="https://youtu.be/...">' . e($v['yt']) . '</textarea>'
         . '<p class="hint" style="margin:6px 0 0;color:var(--ink2);font-size:14px">Uzun videoları sunucuya yüklemek yerine YouTube\'a yükleyin (görünürlük: "Liste dışı" seçilebilir) ve bağlantısını buraya yapıştırın. Her satıra bir bağlantı yazın.</p>';
     if (can('doc')) {
-        echo '<label class="lab" for="docs">Belgeler</label><label class="drop">' . icon('doc') . '<div><b>Belge seçin veya buraya bırakın</b><span>PDF, Word, Excel, PowerPoint vb.; dosya başına en çok 100 MB.' . $docHint . '</span></div>'
-            . '<input id="docs" name="docs[]" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp,.rtf,.txt,.csv"></label><div class="sels" id="docsSel"></div>';
+        echo '<label class="lab" for="docs">Belgeler</label><label class="drop">' . icon('doc') . '<div><b>Belge seç</b><span>Telefonda dosyalar açılır, bilgisayarda dosyaları buraya bırakabilirsiniz. PDF, Word, Excel, PowerPoint vb.; dosya başına en çok 100 MB.' . $docHint . '</span></div>'
+            . '<input id="docs" name="docs[]" type="file" multiple accept="application/pdf,.pdf,application/msword,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx,application/vnd.ms-excel,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.xlsx,application/vnd.ms-powerpoint,.ppt,application/vnd.openxmlformats-officedocument.presentationml.presentation,.pptx,.odt,.ods,.odp,.rtf,.txt,.csv,text/plain,text/csv"></label><div class="sels" id="docsSel"></div>';
     }
     echo '<div class="prog" id="prog"><i></i></div><p class="row" style="margin:26px 0 0"><button class="btn primary" id="save" type="submit">' . ($n ? 'Değişiklikleri kaydet' : 'Haberi kaydet') . '</button><a class="btn" href="' . ($n ? '?p=news&amp;id=' . (int)$n['id'] : './') . '">Vazgeç</a><span id="fm" class="hint" role="status"></span></p></form>';
     echo '<script>var LIMS=' . $LIMJS . ';' . <<<'JS'
@@ -1189,6 +1189,9 @@ f.addEventListener('submit',function(ev){
   var btn=document.getElementById('save'), fm=document.getElementById('fm'), pr=document.getElementById('prog');
   var big=''; ['media','docs'].forEach(function(id){ var i=document.getElementById(id); if(i) Array.prototype.forEach.call(i.files,function(x){ if(x.size>104857600&&!/^image\//.test(x.type)) big=x.name+' 100 MB sınırını aşıyor.'; }); });
   if(big){ box(big); return; }
+  var bad='', mi0=document.getElementById('media');
+  if(mi0) Array.prototype.forEach.call(mi0.files,function(x){ if(!bad&&!/\.(jpe?g|png|gif|webp|mp4|m4v|webm|mov)$/i.test(x.name)&&!/^(image\/(jpeg|png|gif|webp)|video\/(mp4|webm|quicktime))$/.test(x.type)) bad=x.name+': bu biçim desteklenmiyor. JPG, PNG, WebP, GIF, MP4, WebM veya MOV seçin.'; });
+  if(bad){ box(bad); return; }
   if(LIMS){
     var have={image:LIMS.have.image,video:LIMS.have.video,doc:LIMS.have.doc}, nw={image:0,video:0,doc:0}, nm={image:'fotoğraf',video:'video',doc:'belge'}, msg='';
     Array.prototype.forEach.call(f.querySelectorAll('input[name="rm[]"]:checked'),function(c){ if(have[c.dataset.kind]>0) have[c.dataset.kind]--; });
