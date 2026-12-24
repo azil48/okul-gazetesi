@@ -13,7 +13,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $al('site', 10) === '') { // "site"
   else { degistir(fn($v) => array_merge($v, $yeni)); header('Location: index.php?tamam=1'); exit; }
 }
 ust('Kelime ekle');
-echo '<div class="kutu" style="text-align:center;font-size:22px">Mustafa</div>';
 if (isset($_GET['tamam'])) echo '<div class="kutu"><b>Teşekkürler!</b> Kelimelerin öğretmen onayından sonra dizinde görünecek.</div>';
 if ($mesaj) echo '<div class="kutu"><b>'.h($mesaj).'</b></div>';
 $eski = fn($k) => h($al($k, 300));
