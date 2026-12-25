@@ -1,11 +1,58 @@
 <?php
 require __DIR__.'/ortak.php';
-session_start(['cookie_httponly'=>true,'cookie_samesite'=>'Strict']);
-$hazir = PAROLA !== 'DEGISTIRIN' && strlen(PAROLA) >= 8;
+session_start(['cookie_secure'=>!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off','use_strict_mode'=>true,'cookie_httponly'=>true,'cookie_samesite'=>'Strict']);
+// ayar.php'deki düz yazı parolayı geri çevrilemez özete dönüştürür. Yeni parola için ayar.php'ye düz yazı yazmak yeterlidir.
+function parola_ozetle() {
+  $yol = __DIR__.'/ayar.php'; $eski = @file_get_contents($yol);
+  if (!is_string($eski)) return false;
+  $ozet = password_hash(PAROLA, PASSWORD_DEFAULT); $n = 0;
+  $kod = '';
+  $jeton = token_get_all($eski); $bekle = false;
+  foreach ($jeton as $j) { // yalnız PAROLA adından sonraki ilk metin değişir
+    $m = is_array($j) ? $j[1] : $j;
+    if (is_array($j) && $j[0] === T_STRING && $m === 'PAROLA') $bekle = true;
+    elseif (is_array($j) && $j[0] === T_CONSTANT_ENCAPSED_STRING) {
+      if (trim($m, '\'"') === 'PAROLA') $bekle = true;
+      elseif ($bekle) { $m = "'".$ozet."'"; $n++; $bekle = false; }
+    }
+    $kod .= $m;
+  }
+  if ($n !== 1) return false;
+  try { token_get_all($kod, TOKEN_PARSE); } catch (ParseError $e) { return false; }
+  $gecici = __DIR__.'/ayar-'.bin2hex(random_bytes(6)).'.php';
+  if (@file_put_contents($gecici, $kod) !== strlen($kod)) { @unlink($gecici); return false; }
+  @chmod($gecici, 0600);
+  if (!@rename($gecici, $yol)) { @unlink($gecici); return false; }
+  if (function_exists('opcache_invalidate')) @opcache_invalidate($yol, true);
+  return true;
+}
+// Deneme sınırı: 15 dakikada bir bağlantıdan 5, toplam 100 yanlış giriş. Deneme, parola bakılmadan önce sayılır.
+const DENEME = __DIR__.'/veri/deneme.php';
+function deneme($basarili = false) {
+  $f = @fopen(DENEME, 'c+');
+  if (!$f || !flock($f, LOCK_EX)) return false;
+  $t = stream_get_contents($f); $su = time();
+  $v = json_decode((string)substr($t, (int)strpos($t, "\n") + 1), true) ?: [];
+  $v = array_values(array_filter($v, fn($x) => $x[1] > $su - 900));
+  $ip = substr(hash('sha256', $_SERVER['REMOTE_ADDR'] ?? ''), 0, 16);
+  $izin = true;
+  if ($basarili) $v = array_values(array_filter($v, fn($x) => $x[0] !== $ip));
+  elseif (count($v) >= 100 || count(array_filter($v, fn($x) => $x[0] === $ip)) >= 5) $izin = false;
+  else $v[] = [$ip, $su];
+  rewind($f); ftruncate($f, 0); fwrite($f, "<?php exit; ?>\n".json_encode($v)); fflush($f); flock($f, LOCK_UN); fclose($f);
+  return $izin;
+}
+$ozetli = password_get_info(PAROLA)['algoName'] !== 'unknown';
+$hazir = $ozetli || (PAROLA !== 'DEGISTIRIN' && strlen(PAROLA) >= 8);
+if ($hazir && !$ozetli) parola_ozetle();
+$hata = '';
 $post = $_SERVER['REQUEST_METHOD'] === 'POST';
 if ($post && isset($_POST['parola'])) {
-  if ($hazir && hash_equals(PAROLA, (string)$_POST['parola'])) { session_regenerate_id(true); $_SESSION['giris']=bin2hex(random_bytes(16)); header('Location: yonetim.php'); exit; }
-  sleep(2);
+  $g = is_string($_POST['parola']) ? $_POST['parola'] : '';
+  if (!$hazir) {}
+  elseif (!deneme()) { http_response_code(429); $hata = 'Çok fazla yanlış deneme yapıldı. 15 dakika sonra yeniden deneyin.'; }
+  elseif ($ozetli ? password_verify($g, PAROLA) : hash_equals(PAROLA, $g)) { deneme(true); session_regenerate_id(true); $_SESSION['giris']=bin2hex(random_bytes(16)); header('Location: yonetim.php'); exit; }
+  else { sleep(1); $hata = 'Parola yanlış.'; }
 }
 $t = $_SESSION['giris'] ?? '';
 if ($t && $post && hash_equals($t, (string)($_POST['t'] ?? ''))) {
@@ -31,10 +78,10 @@ if ($t && isset($_GET['indir'])) {
 }
 ust('Öğretmen Onayı');
 if (!$t) {
-  echo '<div class="kutu">'.($hazir ? '<form method="post"><input type="password" name="parola" placeholder="Parola" required><button>Giriş</button></form>' : 'Önce ayar.php dosyasında parolayı değiştirin.').'</div>';
+  echo '<div class="kutu">'.($hata ? '<b>'.h($hata).'</b>' : '').($hazir ? '<form method="post"><input type="password" name="parola" placeholder="Parola" required><button>Giriş</button></form>' : 'Önce ayar.php dosyasında parolayı değiştirin.').'</div>';
 } else {
   $l = oku(); usort($l, fn($a,$b) => $a['onay'] <=> $b['onay']);
-  echo '<div class="kutu"><a href="?indir=1">Tüm kayıtları Excel için indir</a></div>';
+  echo '<div class="kutu"><a href="?indir=1">Tüm kayıtları Excel için indir</a><br><small>'.($ozetli ? '🔒 Parola korumalı saklanıyor.' : '⚠ Parola ayar.php içinde hâlâ düz yazı. Sayfayı yenileyin; yazı değişmezse dosyanın yazma iznini kontrol edin.').'</small></div>';
   $sira = siralama($l);
   if ($sira) {
     echo '<div class="kutu"><h2>En çok kelime gönderenler</h2><small>Sınıf sınıf; aynı kelime bir kez sayılır. Önce onaylı sayısına göre sıralanır.</small>';
