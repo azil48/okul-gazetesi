@@ -1,6 +1,6 @@
 <?php
 require __DIR__.'/ayar.php';
-const SURUM = '2.0'; // sitede her güncellemede artırılır
+const SURUM = '2.1'; // sitede her güncellemede artırılır
 function surum() { return '<div style="position:fixed;right:10px;bottom:8px;font:700 13px system-ui,sans-serif;letter-spacing:.06em;color:#AEBBC9;background:#081A30cc;padding:3px 8px;border-radius:6px">Sürüm '.SURUM.'</div>'; }
 
 // Alan adının ekranda görünen hali

@@ -1,9 +1,9 @@
 <?php
-// Duyuru TV ekranı: kaydırma yok, onaylı kelimeler tek tek döner. ?indir=1 internetsiz çalışan tek dosya verir.
-require __DIR__.'/ortak.php';
+// Duyuru TV ekranı: kaydırma yok, onaylı kelimeler tek tek döner. İnternetsiz tek dosya yalnız yönetim panelinden indirilir.
+require_once __DIR__.'/ortak.php';
 $l = array_values(array_filter(oku(), fn($r) => $r['onay']));
 $v = array_map(fn($r) => ['k'=>$r['kelime'],'a'=>$r['anlam'],'kim'=>$r['ad'].' '.mb_substr($r['soyad'],0,1).'.','s'=>$r['sinif'],'al'=>alanadi($r['alan'])], $l);
-$indir = isset($_GET['indir']);
+$indir = defined('TV_INDIR'); // yonetim.php, oturum doğrulandıktan sonra tanımlar
 if ($indir) header('Content-Disposition: attachment; filename="sozluk-tv.html"');
 header('Content-Type: text/html; charset=utf-8');
 ?><!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><?= $indir ? '' : '<meta http-equiv="refresh" content="900">' ?><title>Dijital Mesleki Sözlük · TV</title>

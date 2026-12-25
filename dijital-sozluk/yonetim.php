@@ -69,6 +69,7 @@ if ($t && $post && hash_equals($t, (string)($_POST['t'] ?? ''))) {
   });
   header('Location: yonetim.php'); exit;
 }
+if ($t && isset($_GET['tv'])) { define('TV_INDIR', true); require __DIR__.'/tv.php'; exit; }
 if ($t && isset($_GET['indir'])) {
   header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="sozluk.csv"');
   $o = fopen('php://output','w'); fwrite($o, "\xEF\xBB\xBF");
@@ -82,7 +83,7 @@ if (!$t) {
   echo '<div class="kutu">'.($hata ? '<b>'.h($hata).'</b>' : '').($hazir ? '<form method="post"><input type="password" name="parola" placeholder="Parola" required><button>Giriş</button></form>' : 'Önce ayar.php dosyasında parolayı değiştirin.').'</div>';
 } else {
   $l = oku(); usort($l, fn($a,$b) => $a['onay'] <=> $b['onay']);
-  echo '<div class="kutu"><a href="?indir=1">Tüm kayıtları Excel için indir</a><br><small>'.($ozetli ? '🔒 Parola korumalı saklanıyor.' : '⚠ Parola ayar.php içinde hâlâ düz yazı. Sayfayı yenileyin; yazı değişmezse dosyanın yazma iznini kontrol edin.').'</small></div>';
+  echo '<div class="kutu"><a href="?indir=1">Tüm kayıtları Excel için indir</a><br><a href="?tv=1">TV dosyasını indir</a><br><small>'.($ozetli ? '🔒 Parola korumalı saklanıyor.' : '⚠ Parola ayar.php içinde hâlâ düz yazı. Sayfayı yenileyin; yazı değişmezse dosyanın yazma iznini kontrol edin.').'</small></div>';
   $sira = siralama($l);
   if ($sira) {
     echo '<div class="kutu"><h2>En çok kelime gönderenler</h2><small>Sınıf sınıf; aynı kelime bir kez sayılır. Önce onaylı sayısına göre sıralanır.</small>';
