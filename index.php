@@ -174,6 +174,7 @@ function fmt_body($s)
 }
 
 /* ---------- Oturum ve yetki ---------- */
+function pass_mark($hash) { return substr(hash('sha256', $hash), 0, 32); }
 function me($refresh = false)
 {
     static $u = false;
@@ -181,6 +182,11 @@ function me($refresh = false)
     if ($u === false) {
         $u = null;
         if (!empty($_SESSION['uid'])) $u = row('SELECT * FROM users WHERE id=? AND active=1', [(int)$_SESSION['uid']]);
+        // Şifre değişince diğer cihazlardaki açık oturumlar geçersiz olur
+        if ($u) {
+            if (empty($_SESSION['ph'])) $_SESSION['ph'] = pass_mark($u['pass']);
+            elseif (!hash_equals($_SESSION['ph'], pass_mark($u['pass']))) { unset($_SESSION['uid'], $_SESSION['ph']); $u = null; }
+        }
     }
     return $u;
 }
@@ -582,6 +588,7 @@ function page_login()
             if ($u && $ok && $u['active']) {
                 session_regenerate_id(true);
                 $_SESSION['uid'] = (int)$u['id'];
+                unset($_SESSION['ph']);
                 me(true);
                 q('UPDATE users SET last_login=? WHERE id=?', [time(), $u['id']]);
                 q('DELETE FROM attempts WHERE username=?', [strtolower($un)]);
@@ -622,6 +629,7 @@ function page_setup()
                 [$v['username'], $v['name'], password_hash($p1, PASSWORD_DEFAULT), time()]);
             session_regenerate_id(true);
             $_SESSION['uid'] = (int)db()->lastInsertId();
+            unset($_SESSION['ph']);
             me(true);
             logit('Yönetici hesabı oluşturuldu');
             flash('Kurulum tamamlandı. Şimdi kullanıcı ekleyebilirsiniz.');
@@ -1395,7 +1403,10 @@ function page_user()
             if (!$err) {
                 $p = perms_from_post();
                 q('UPDATE users SET name=?,role=?,active=?,p_news=?,p_photo=?,p_doc=?,p_manage=? WHERE id=?', [$name, $role, $active, $p[0], $p[1], $p[2], $p[3], $t['id']]);
-                if ($np !== '') q('UPDATE users SET pass=? WHERE id=?', [password_hash($np, PASSWORD_DEFAULT), $t['id']]);
+                if ($np !== '') {
+                    q('UPDATE users SET pass=? WHERE id=?', [password_hash($np, PASSWORD_DEFAULT), $t['id']]);
+                    if ($self) { unset($_SESSION['ph']); me(true); }
+                }
                 logit('Kullanıcı güncellendi: ' . $t['username'] . ($np !== '' ? ' (şifre değiştirildi)' : ''));
                 flash('Kullanıcı güncellendi.');
                 go('?p=users');
@@ -1436,6 +1447,8 @@ function page_account()
         if (!$err) {
             q('UPDATE users SET pass=? WHERE id=?', [password_hash($p1, PASSWORD_DEFAULT), $u['id']]);
             session_regenerate_id(true);
+            unset($_SESSION['ph']);
+            me(true);
             logit('Şifre değiştirildi');
             flash('Şifreniz değiştirildi.');
             go('?p=account');
