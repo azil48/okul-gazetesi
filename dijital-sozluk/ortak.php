@@ -1,6 +1,6 @@
 <?php
 require __DIR__.'/ayar.php';
-const SURUM = '3.5'; // sitede her güncellemede artırılır
+const SURUM = '3.6'; // sitede her güncellemede artırılır
 function surum() { return '<div style="position:fixed;right:10px;bottom:8px;font:700 13px system-ui,sans-serif;letter-spacing:.06em;color:#AEBBC9;background:#081A30cc;padding:3px 8px;border-radius:6px">Sürüm '.SURUM.'</div>'; }
 
 const BILGI = 'Bu projede yer alan terim anlamlı kelimeler, öğrencilerimiz tarafından “Dilimizin Zenginlikleri Dijital Sözlük Çalışması” faaliyeti kapsamında girilmiştir.';
@@ -88,6 +88,19 @@ function alt() { echo '</main>'.surum().'</body></html>'; }
 
 function sade($x) { return preg_replace('/[^\p{L}\p{N}]/u', '', mb_strtolower(strtr($x, ['I'=>'ı','İ'=>'i']), 'UTF-8')); }
 function ogrenci($r) { return sade($r['ad']).'|'.sade($r['soyad']).'|'.sade($r['sinif']); }
+// Aynı öğrencinin kelimeleri art arda gelmesin: her adımda, öncekinden farklı ve en çok kelimesi kalan öğrenciden al
+function karistir($l) {
+  $g = []; foreach ($l as $r) $g[ogrenci($r)][] = $r;
+  $s = []; $son = null;
+  while ($g) {
+    $sec = null;
+    foreach ($g as $o => $x) if ($o !== $son && ($sec === null || count($x) > count($g[$sec]))) $sec = $o;
+    $sec ??= array_key_first($g);
+    $s[] = array_shift($g[$sec]); $son = $sec;
+    if (!$g[$sec]) unset($g[$sec]);
+  }
+  return $s;
+}
 function siniflar() { $l = []; foreach ([9,10,11,12] as $d) foreach (['AMP-A','AMP-B','AMP-C','AMP-D','AMP-E','ATP-A'] as $s) $l[] = "$d-$s"; return $l; }
 
 // Zirve: en çok kelime ekleyen kişiler ve sınıflar (bir kişide ya da sınıfta aynı kelime bir kez sayılır)

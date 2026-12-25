@@ -1,6 +1,6 @@
 <?php
 require __DIR__.'/ortak.php';
-$l = array_reverse(array_values(array_filter(oku(), fn($r) => $r['onay'])));
+$l = karistir(array_reverse(array_values(array_filter(oku(), fn($r) => $r['onay']))));
 $v = array_map(fn($r) => ['k'=>$r['kelime'],'a'=>$r['anlam'],'kim'=>$r['ad'].' '.mb_substr($r['soyad'],0,1).'.','s'=>$r['sinif'],'al'=>alanadi($r['alan'])], $l);
 $renk = ['#F2B134','#2EC4B6','#FF6B57','#9B8CFF','#6BCB77','#4EA8FF'];
 function yuz($f,$w,$st) { foreach (['latin'=>'U+0000-00FF,U+0131,U+2000-206F','latin-ext'=>'U+0100-0130,U+0132-02FF,U+1E00-1EFF'] as $s=>$u) echo "@font-face{font-family:'".($f==='alegreya'?'A':'S')."';font-weight:$w;font-style:$st;font-display:swap;src:url(font/$f-$s-$w-$st.woff2) format('woff2');unicode-range:$u}"; }
