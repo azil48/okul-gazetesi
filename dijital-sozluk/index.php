@@ -4,6 +4,9 @@ require __DIR__.'/ortak.php';
 if (is_string($_GET['kontrol'] ?? null)) { echo isset(gonderenler(oku())[sade($_GET['kontrol'])]) ? '1' : '0'; exit; }
 $alanlar = array_map(fn($a) => ['Metal'=>'Metal Teknolojileri','Mobilya'=>'Mobilya ve İç Mekân Tasarımı'][$a] ?? $a, ALANLAR);
 function onay_oturumu() { session_name('sozluk_onay'); session_start(['cookie_httponly'=>true,'cookie_samesite'=>'Lax','cookie_secure'=>!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off','use_strict_mode'=>true]); }
+// Sınıf listesi: 9-12, her düzeyde AMP A-E ve ATP-A
+$siniflar = [];
+foreach ([9,10,11,12] as $d) foreach (['AMP-A','AMP-B','AMP-C','AMP-D','AMP-E','ATP-A'] as $sb) $siniflar[] = "$d-$sb";
 $mesaj = ''; $p = $_POST;
 $al = function ($k, $n) use ($p) { return mb_substr(trim(is_string($p[$k] ?? null) ? $p[$k] : ''), 0, $n); };
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $al('site', 10) === '') { // "site" alanı robot tuzağı
@@ -13,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $al('site', 10) === '') { // "site"
     $k = $al("k$i",50); $a = $al("a$i",300);
     if ($k !== '' && $a !== '') $yeni[] = ['id'=>bin2hex(random_bytes(6)),'tarih'=>date('d.m.Y H:i'),'ad'=>$ad,'soyad'=>$soyad,'sinif'=>$sinif,'alan'=>$alan,'kelime'=>$k,'anlam'=>$a,'onay'=>false];
   }
-  if ($ad===''||$soyad===''||$sinif===''||!in_array($alan, $alanlar, true)||count($yeni)!==3) $mesaj = 'Lütfen bütün alanları doldurun.';
+  if ($ad===''||$soyad===''||!in_array($sinif, $siniflar, true)||!in_array($alan, $alanlar, true)||count($yeni)!==3) $mesaj = 'Lütfen bütün alanları doldurun.';
   else {
     $tekrar = [];
     degistir(function ($v) use ($yeni, &$tekrar) { // kilit altında bakılır; aynı anda gönderilse de iki kez girmez
@@ -44,7 +47,9 @@ $eski = fn($k) => h($al($k, 300));
 echo '<form method="post"><div class="kutu">
 <input name="ad" placeholder="Adın" required maxlength="40" value="'.$eski('ad').'">
 <input name="soyad" placeholder="Soyadın" required maxlength="40" value="'.$eski('soyad').'">
-<input name="sinif" placeholder="Sınıfın (örnek: 10-A)" required maxlength="15" value="'.$eski('sinif').'">
+<select name="sinif" required><option value="">Sınıfını seç</option>';
+foreach ($siniflar as $x) echo '<option'.($al('sinif',15)===$x?' selected':'').'>'.h($x).'</option>';
+echo '</select>
 <select name="alan" required><option value="">Alanını seç</option>';
 foreach ($alanlar as $a) echo '<option'.($al('alan',60)===$a?' selected':'').'>'.h($a).'</option>';
 echo '</select><input name="site" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px"></div>';

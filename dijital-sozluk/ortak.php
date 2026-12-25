@@ -10,6 +10,7 @@ function siralama($kayitlar) {
   foreach ($kayitlar as $r) {
     $sn = mb_strtoupper(strtr($sade($r['sinif']), ['i'=>'İ','ı'=>'I']), 'UTF-8');
     $o = $sade($r['ad']).'|'.$sade($r['soyad']);
+    $ad[$sn] = $r['sinif'];
     $s[$sn][$o]['ad'] = $r['ad'].' '.$r['soyad'];
     $k = $sade($r['kelime']);
     $s[$sn][$o]['hepsi'][$k] = true;
@@ -20,7 +21,8 @@ function siralama($kayitlar) {
     $l = array_map(fn($x) => ['ad'=>$x['ad'], 'hepsi'=>count($x['hepsi']), 'onayli'=>count($x['onayli'] ?? [])], array_values($l));
     usort($l, fn($a,$b) => [$b['onayli'],$b['hepsi']] <=> [$a['onayli'],$a['hepsi']]);
   }
-  return $s;
+  $etiketli = []; foreach ($s as $sn => $l) $etiketli[$ad[$sn]] = $l;
+  return $etiketli;
 }
 const DOSYA = __DIR__.'/veri/kayitlar.php'; // ilk satır doğrudan açılmayı engeller
 
