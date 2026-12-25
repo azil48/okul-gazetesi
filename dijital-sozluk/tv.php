@@ -39,6 +39,8 @@ footer{display:flex;align-items:center;gap:2vw;font-size:2.2vh;opacity:.8}#cizgi
 <script>
 const V=<?= json_encode($v, JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP) ?>,R=['#F2B134','#2EC4B6','#FF6B57','#9B8CFF','#6BCB77','#4EA8FF'];
 const $=id=>document.getElementById(id);let i=0,F=V,zaman;
+// Okuma süresi anlamın uzunluğuna göre: en az 8, en çok 30 saniye
+const sure=r=>Math.min(30000,Math.max(8000,3000+(r?r.a.length:0)*90));
 function goster(){const r=F[i]||{k:'Sözlük',a:$('suz').value?'Bu alanda henüz kelime yok.':'İlk kelime bekleniyor.',kim:'',s:'',al:''},H=x=>x.charAt(0).toLocaleUpperCase('tr');
 document.body.style.setProperty('--r',R[i%R.length]);$('sk').textContent=r.k;$('sa').textContent=r.a;$('sh').textContent=H(r.k);$('sb').textContent=H(r.kim);$('sb').hidden=!r.kim;
 $('sn').textContent=r.kim;$('ss').textContent=r.s&&r.s+' · '+r.al;$('say').textContent=F.length?(i+1)+' / '+F.length:'';
@@ -47,9 +49,9 @@ const a=$('sa'),o=$('sahne');a.style.fontSize='';for(let n=0;n<20&&o.scrollHeigh
 // altta sıradaki dört kelime
 $('kartlar').replaceChildren(...F.map((_,n)=>n).slice(0,Math.min(4,F.length-1)).map(n=>{const j=(i+n+1)%F.length,x=F[j],k=document.createElement('article');k.className='kart';k.style.setProperty('--r',R[j%R.length]);
 for(const [t,m] of [['h2',x.k],['p',x.a],['small',x.kim+' · '+x.s]]){const e=document.createElement(t);e.textContent=m;k.append(e)}return k}));
-const c=$('cizgi').firstChild;c.style.animation='none';c.offsetWidth;c.style.animation=''}
+const c=$('cizgi').firstChild;c.style.animation='none';c.offsetWidth;c.style.animation='';c.style.animationDuration=sure(F[i])+'ms'}
 function sonraki(){$('m').classList.add('git');zaman=setTimeout(()=>{i=(i+1)%F.length;goster();$('m').classList.remove('git');kur()},600)}
-function kur(){clearTimeout(zaman);if(F.length>1)zaman=setTimeout(sonraki,9400)}
+function kur(){clearTimeout(zaman);if(F.length>1)zaman=setTimeout(sonraki,sure(F[i])-600)}
 function suz(){const a=$('suz').value;F=a?V.filter(r=>r.al===a):V;i=0;$('m').classList.remove('git');goster();kur();try{localStorage.setItem('alan',a)}catch(e){}}
 // seçilen alan hatırlanır; liste boş kalırsa Tümü
 try{$('suz').value=localStorage.getItem('alan')||''}catch(e){}if($('suz').selectedIndex<0)$('suz').value='';

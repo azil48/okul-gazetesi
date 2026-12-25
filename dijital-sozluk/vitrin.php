@@ -49,9 +49,13 @@ const N=$("sayfa");N.hidden=n<2;N.textContent="";const d=(y,h,e)=>{const b=docum
 d("‹",S-1,"Önceki sayfa");let o=0;for(let x=1;x<=n;x++)if(x===1||x===n||Math.abs(x-S)<2||n<8){if(x-o>1)N.append("…");d(x,x,x+". sayfa");o=x}d("›",S+1,"Sonraki sayfa")}
 // Büyük kutu en uzun kelimeye göre sabitlenir; kelime değişince altındaki kartlar kaymaz
 function sabitle(){if(!F.length||$("sahne").hidden)return;const e=i;$("sahne").style.minHeight="";let m=0;for(i=0;i<F.length;i++){goster();m=Math.max(m,$("sahne").offsetHeight)}i=e;goster();$("sahne").style.minHeight=m+"px"}
+// Okuma süresi anlamın uzunluğuna göre: en az 8, en çok 30 saniye
+const sure=r=>Math.min(30000,Math.max(8000,3000+(r?r.a.length:0)*90));
+let zaman,gecis;
+function kur(){clearTimeout(zaman);clearTimeout(gecis);$("ic").classList.remove("git");if(F.length<2)return;zaman=setTimeout(()=>{$("ic").classList.add("git");gecis=setTimeout(()=>{i++;goster();kur()},500)},sure(F[i%F.length]))}
 function suz(){const a=$("suz").value;F=a?V.filter(r=>r.al===a):V;i=0;goster();$("sahne").hidden=$("duvar").hidden=!F.length;$("yok").hidden=!!F.length;
-sayfala();sabitle()}
-$("suz").onchange=()=>{S=1;history.replaceState(null,"",location.pathname);suz()};suz();document.fonts.ready.then(sabitle);let G=innerWidth;addEventListener("resize",()=>{if(innerWidth!==G){G=innerWidth;sabitle()}});setInterval(()=>{if(F.length<2)return;$("ic").classList.add("git");setTimeout(()=>{i++;goster();$("ic").classList.remove("git")},500)},7000);
+sayfala();sabitle();kur()}
+$("suz").onchange=()=>{S=1;history.replaceState(null,"",location.pathname);suz()};suz();document.fonts.ready.then(sabitle);let G=innerWidth;addEventListener("resize",()=>{if(innerWidth!==G){G=innerWidth;sabitle()}});kur();
 </script>
 <?php } ?>
 </main><?= surum() ?></body></html>
