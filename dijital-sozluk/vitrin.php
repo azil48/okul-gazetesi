@@ -7,7 +7,7 @@ function yuz($f,$w,$st) { foreach (['latin'=>'U+0000-00FF,U+0131,U+2000-206F','l
 ?><!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="600"><title>Dijital Mesleki Sözlük Dizini</title>
 <style><?php yuz('alegreya',800,'normal'); yuz('alegreya',400,'italic'); yuz('source-sans-3',400,'normal'); ?>
 *{box-sizing:border-box;margin:0}body{background:#081A30;color:#F7F3E8;font-family:S,system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
-header{text-align:center;padding:30px 16px 8px}h1{font-family:A,serif;font-size:clamp(32px,6vw,72px);background:linear-gradient(90deg,#F2B134,#FFE3A3,#F2B134);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:isik 6s linear infinite}
+header{text-align:center;padding:30px 58px 8px}h1{font-family:A,serif;font-size:clamp(32px,6vw,72px);background:linear-gradient(90deg,#F2B134,#FFE3A3,#F2B134);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:isik 6s linear infinite}
 @keyframes isik{to{background-position:-200% 0}}header p{letter-spacing:.04em;opacity:.8}
 nav{margin-top:14px}nav a,nav button{display:inline-block;margin:4px;padding:8px 18px;border:1px solid #ffffff33;border-radius:99px;color:#F7F3E8;background:none;font:inherit;text-decoration:none;cursor:pointer}
 main{max-width:1280px;margin:auto;padding:16px}
@@ -24,7 +24,7 @@ main{max-width:1280px;margin:auto;padding:16px}
 .kart[hidden]{display:none}#suz{font:inherit;color:#F7F3E8;background:#102B4C;border:1px solid #ffffff33;border-radius:99px;padding:8px 14px;margin:4px;max-width:100%}
 .bos{text-align:center;padding:40px}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
-<header><h1><a href="vitrin.php" style="color:inherit;text-decoration:none">Dijital Mesleki Sözlük Dizini</a></h1><p><?= h(OKUL) ?> · Dilimizin Zenginlikleri</p><nav><?= alansecimi() ?><a href="index.php">Kelime ekle</a><a href="dizin.php">Dizin</a><a href="tv.php">TV ekranı</a><button onclick="document.documentElement.requestFullscreen()">Tam ekran</button></nav><?= bilgi() ?></header>
+<?= yetkili() ?><header><h1><a href="vitrin.php" style="color:inherit;text-decoration:none">Dijital Mesleki Sözlük Dizini</a></h1><p><?= h(OKUL) ?> · Dilimizin Zenginlikleri</p><nav><?= alansecimi() ?><a href="index.php">Kelime ekle</a><a href="dizin.php">Dizin</a><a href="tv.php">TV ekranı</a><button onclick="document.documentElement.requestFullscreen()">Tam ekran</button></nav><?= bilgi() ?></header>
 <main>
 <?php if (!$v) echo '<p class="bos">Vitrin ilk kelimeyi bekliyor.</p>'; else { ?>
 <p class="bos" id="yok" hidden>Bu alanda henüz kelime yok.</p>
