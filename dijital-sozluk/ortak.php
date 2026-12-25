@@ -1,7 +1,10 @@
 <?php
 require __DIR__.'/ayar.php';
-const SURUM = '2.1'; // sitede her güncellemede artırılır
+const SURUM = '2.2'; // sitede her güncellemede artırılır
 function surum() { return '<div style="position:fixed;right:10px;bottom:8px;font:700 13px system-ui,sans-serif;letter-spacing:.06em;color:#AEBBC9;background:#081A30cc;padding:3px 8px;border-radius:6px">Sürüm '.SURUM.'</div>'; }
+
+const BILGI = 'Bu projede yer alan terim anlamlı kelimeler, öğrencilerimiz tarafından “Dilimizin Zenginlikleri Dijital Sözlük Çalışması” faaliyeti kapsamında girilmiştir.';
+function bilgi() { return '<p style="margin:8px auto 0;max-width:80ch;font:400 13px/1.4 system-ui,sans-serif;text-align:center;opacity:.75">'.h(BILGI).'</p>'; }
 
 // Alan adının ekranda görünen hali
 function alanadi($x) { return ['Metal'=>'Metal Teknolojileri','Mobilya'=>'Mobilya ve İç Mekân Tasarımı'][$x] ?? $x; }
@@ -76,7 +79,7 @@ main{max-width:720px;margin:auto;padding:0 12px 40px}.kutu{background:#F7F3E8;bo
 input,textarea,select,button{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px;margin:5px 0;border:1px solid #9AA5B4;border-radius:8px;background:#fff}
 button{background:#0B6E75;color:#fff;border:0;font-weight:600}nav{text-align:center;margin-top:10px}nav a{color:#fff;margin:0 10px}
 h2{margin:0 0 4px;color:#0B6E75;font-size:21px}small{color:#4A5A70}.harf a{display:inline-block;padding:6px 10px;font-weight:700;color:#0B6E75}.bolum{color:#E8A93B;margin:18px 4px 8px}
-</style></head><body><header><h1>Dijital Mesleki Sözlük Dizini</h1><div>'.h(OKUL).' · Dilimizin Zenginlikleri</div><nav><a href="index.php">Kelime ekle</a><a href="dizin.php">Dizin</a><a href="vitrin.php">Vitrin</a></nav></header><main>';
+</style></head><body><header><h1>Dijital Mesleki Sözlük Dizini</h1><div>'.h(OKUL).' · Dilimizin Zenginlikleri</div><nav><a href="index.php">Kelime ekle</a><a href="dizin.php">Dizin</a><a href="vitrin.php">Vitrin</a></nav>'.bilgi().'</header><main>';
 }
 function alt() { echo '</main>'.surum().'</body></html>'; }
 

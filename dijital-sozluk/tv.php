@@ -32,6 +32,7 @@ footer{display:flex;align-items:center;gap:2vw;font-size:2.2vh;opacity:.8}#cizgi
 @keyframes dol{from{transform:scaleX(0)}}
 </style></head><body>
 <header><h1>Dijital Mesleki Sözlük</h1><?= alansecimi() ?><p><?= h(OKUL) ?><br>Dilimizin Zenginlikleri</p></header>
+<?= bilgi() ?>
 <main id="sahne"><div id="sh"></div><div id="m"><div id="sk"></div><p id="sa"></p><div class="kim"><b id="sb"></b><div><span id="sn"></span><small id="ss"></small></div></div></div></main>
 <div id="kartlar"></div>
 <footer><span id="say"></span><div id="cizgi"><i></i></div><span><?= $indir ? 'Güncelleme: '.date('d.m.Y') : 'Sürüm '.SURUM ?></span></footer>
