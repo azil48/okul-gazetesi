@@ -1,7 +1,7 @@
 <?php
 require __DIR__.'/ortak.php';
 // Yazarken sorulan "bu kelime var mı?" sorusu: yalnız evet/hayır döner
-if (is_string($_GET['kontrol'] ?? null)) { echo isset(gonderenler(oku())[sade($_GET['kontrol'])]) ? '1' : '0'; exit; }
+if (is_string($_GET['kontrol'] ?? null)) { $var = kullanilanlar(oku()); echo array_intersect_key(array_flip(anahtarlar($_GET['kontrol'])), $var) ? '1' : '0'; exit; }
 $alanlar = array_map(fn($a) => ['Metal'=>'Metal Teknolojileri','Mobilya'=>'Mobilya ve İç Mekân Tasarımı'][$a] ?? $a, ALANLAR);
 function onay_oturumu() { session_name('sozluk_onay'); session_start(['cookie_httponly'=>true,'cookie_samesite'=>'Lax','cookie_secure'=>!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off','use_strict_mode'=>true]); }
 // Sınıf listesi: 9-12, her düzeyde AMP A-E ve ATP-A
@@ -19,8 +19,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $al('site', 10) === '') { // "site"
   else {
     $tekrar = [];
     degistir(function ($v) use ($yeni, &$tekrar) { // kilit altında bakılır; aynı anda gönderilse de iki kez girmez
-      $var = gonderenler($v);
-      foreach ($yeni as $y) { $k = sade($y['kelime']); if (isset($var[$k])) $tekrar[] = $y['kelime']; $var[$k] = true; }
+      $var = kullanilanlar($v);
+      foreach ($yeni as $y) { $k = array_flip(anahtarlar($y['kelime'])); if (array_intersect_key($k, $var)) $tekrar[] = $y['kelime']; $var += $k; }
       return $tekrar ? $v : array_merge($v, $yeni);
     });
     if ($tekrar) $mesaj = '⚠ Bu kelime daha önce eklendi: '.implode(', ', $tekrar).'. Lütfen yeni kelime seçin. (Henüz hiçbir kelimen kaydedilmedi.)';

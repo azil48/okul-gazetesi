@@ -1,6 +1,6 @@
 <?php
 require __DIR__.'/ayar.php';
-const SURUM = '3.7'; // sitede her güncellemede artırılır
+const SURUM = '3.8'; // sitede her güncellemede artırılır
 function surum() { return '<div style="position:fixed;right:10px;bottom:8px;font:700 13px system-ui,sans-serif;letter-spacing:.06em;color:#AEBBC9;background:#081A30cc;padding:3px 8px;border-radius:6px">Sürüm '.SURUM.'</div>'; }
 
 const BILGI = 'Bu projede yer alan terim anlamlı kelimeler, öğrencilerimiz tarafından “Dilimizin Zenginlikleri Dijital Sözlük Çalışması” faaliyeti kapsamında girilmiştir.';
@@ -88,6 +88,16 @@ h2{margin:0 0 4px;color:#0B6E75;font-size:21px}small{color:#4A5A70}.harf a{displ
 function alt() { echo '</main>'.surum().'</body></html>'; }
 
 function sade($x) { return preg_replace('/[^\p{L}\p{N}]/u', '', mb_strtolower(strtr($x, ['I'=>'ı','İ'=>'i']), 'UTF-8')); }
+// Aynı kavramın farklı yazılışları: "CPU" = "İşlemci (CPU)", "Database" = "Veritabanı"
+function anahtarlar($x) {
+  $es = [sade('Database')=>sade('Veritabanı'), sade('Transformatör')=>sade('Trafo'), sade('Kondansatör')=>sade('Kapasitör'), sade('Debugging')=>sade('Hata ayıklama')];
+  preg_match_all('/\(([^)]*)\)/u', $x, $p);
+  $l = [];
+  foreach (array_merge([preg_replace('/\([^)]*\)/u', '', $x)], $p[1]) as $parca)
+    foreach (explode(' / ', $parca) as $y) { $k = sade($y); if ($k !== '' && $k !== sade('donanım') && $k !== sade('yazılım')) $l[] = $es[$k] ?? $k; }
+  return array_values(array_unique($l ?: [sade($x)]));
+}
+function kullanilanlar($kayitlar) { $s = []; foreach ($kayitlar as $r) foreach (anahtarlar($r['kelime']) as $k) $s[$k] = true; return $s; }
 function ogrenci($r) { return sade($r['ad']).'|'.sade($r['soyad']).'|'.sade($r['sinif']); }
 // Aynı öğrencinin kelimeleri art arda gelmesin: her adımda, öncekinden farklı ve en çok kelimesi kalan öğrenciden al
 function karistir($l) {
