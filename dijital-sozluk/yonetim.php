@@ -62,6 +62,7 @@ if ($t && $post && hash_equals($t, (string)($_POST['t'] ?? ''))) {
       if ($is === 'sil') unset($v[$i]);
       else { $v[$i]['onay'] = $is !== 'gizle';
         $k = mb_substr(trim((string)($_POST['kelime'] ?? '')),0,50); $a = mb_substr(trim((string)($_POST['anlam'] ?? '')),0,300);
+        $s = (string)($_POST['sinif'] ?? ''); if (preg_match('/^(9|10|11|12)-(AMP-[A-E]|ATP-A)$/', $s)) $v[$i]['sinif'] = $s;
         if ($k !== '') $v[$i]['kelime'] = $k; if ($a !== '') $v[$i]['anlam'] = $a; }
     }
     return $v;
@@ -103,7 +104,9 @@ if (!$t) {
       $diger = $g[sade($r['kelime'])]; unset($diger[ogrenci($r)]);
       echo '<form method="post" class="kutu"><small><b>'.h($r['ad'].' '.$r['soyad']).'</b> · '.h($r['alan']).' · '.($r['onay']?'✅ Yayında':'⏳ Bekliyor').'</small>';
       if ($diger) echo '<div style="background:#FFE3A3;border-radius:8px;padding:8px;margin:6px 0">⚠ Aynı kelimeyi gönderen: '.h(implode(', ', $diger)).'</div>';
-      echo '<input name="kelime" value="'.h($r['kelime']).'"><textarea name="anlam">'.h($r['anlam']).'</textarea><input type="hidden" name="id" value="'.h($r['id']).'"><input type="hidden" name="t" value="'.h($t).'">
+      echo '<select name="sinif"><option value="">Sınıf: '.h($r['sinif']).' (değiştirme)</option>';
+      foreach ([9,10,11,12] as $d) foreach (['AMP-A','AMP-B','AMP-C','AMP-D','AMP-E','ATP-A'] as $sb) echo '<option'.($r['sinif']==="$d-$sb"?' selected':'').">$d-$sb</option>";
+      echo '</select><input name="kelime" value="'.h($r['kelime']).'"><textarea name="anlam">'.h($r['anlam']).'</textarea><input type="hidden" name="id" value="'.h($r['id']).'"><input type="hidden" name="t" value="'.h($t).'">
 <button name="is" value="onay">'.($r['onay']?'Düzeltmeyi kaydet':'Onayla ve yayınla').'</button>'.($r['onay']?'<button name="is" value="gizle" style="background:#24476E">Yayından kaldır</button>':'').'<button name="is" value="sil" style="background:#A23B1E" onclick="return confirm(\'Silinsin mi?\')">Sil</button></form>';
     }
     echo '</details>';
