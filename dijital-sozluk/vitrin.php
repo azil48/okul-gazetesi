@@ -25,11 +25,18 @@ main{max-width:1280px;margin:auto;padding:16px}
 #sayfa{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:14px 0 46px}#sayfa[hidden]{display:none}
 #sayfa button{min-width:42px;height:44px;padding:0 10px;border:1px solid #ffffff33;border-radius:14px;background:#102B4C;color:#F7F3E8;font:inherit;font-size:18px;cursor:pointer}#sayfa button:hover{border-color:#F2B134}
 #sayfa button[aria-current]{background:#F2B134;border-color:#F2B134;color:#081A30;font-weight:700}#sayfa button:disabled{opacity:.35;cursor:default}#duvar{scroll-margin-top:16px}
+.enler{margin-bottom:24px}.enler>h2{font:800 clamp(28px,4vw,42px) A,serif;color:#F2B134;text-align:center;margin-bottom:12px}
+.enler div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px}
+.enler section{background:#102B4C;border:1px solid #ffffff1f;border-radius:20px;padding:16px 18px}.enler h3{font-size:17px;margin-bottom:6px}
+.enler ol{list-style:none;padding:0;counter-reset:s}.enler li{counter-increment:s;display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #ffffff14}
+.enler li::before{content:counter(s);display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:#ffffff1a;font-weight:700}.enler li:first-child::before{background:#F2B134;color:#081A30}
+.enler span{flex:1;min-width:0;overflow-wrap:anywhere}.enler small{opacity:.65;margin-left:8px}.enler b{color:#F2B134;font-size:20px;white-space:nowrap}
 .bos{text-align:center;padding:40px}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <?= yetkili() ?><header><h1><a href="vitrin.php" style="color:inherit;text-decoration:none">Dijital Mesleki Sözlük Dizini</a></h1><p><?= h(OKUL) ?> · Dilimizin Zenginlikleri</p><nav><?= alansecimi() ?><a href="index.php">Kelime ekle</a><a href="dizin.php">Dizin</a><a href="tv.php">TV ekranı</a><button onclick="document.documentElement.requestFullscreen()">Tam ekran</button></nav><?= bilgi() ?></header>
 <main>
 <?php if (!$v) echo '<p class="bos">Vitrin ilk kelimeyi bekliyor.</p>'; else { ?>
+<section class="enler" aria-label="En'ler"><h2>En’ler</h2><div><?php foreach (enler($l) as $baslik=>$liste) { echo '<section><h3>'.h($baslik).'</h3><ol>'; foreach ($liste as $x) echo '<li><span>'.h($x['ad']).($x['alt']!==''?'<small>'.h($x['alt']).'</small>':'').'</span><b>'.$x['n'].'</b></li>'; echo '</ol></section>'; } ?></div></section>
 <p class="bos" id="yok" hidden>Bu alanda henüz kelime yok.</p>
 <section id="sahne"><i id="sh"></i><div id="ic"><div id="sk"></div><p id="sa"></p><div class="kim"><b id="sb"></b><div><span id="sn"></span><small id="ss"></small></div></div></div></section>
 <div id="duvar"><?php foreach ($v as $i=>$r) echo '<article class="kart" data-al="'.h(alanadi($r['al'])).'" style="--r:'.$renk[$i%6].';animation-delay:'.(min($i,16)*.07).'s"><h2>'.h($r['k']).'</h2><p>'.h($r['a']).'</p><div class="kim"><b>'.h(ilk($r['kim'])).'</b><div>'.h($r['kim']).'<small>'.h($r['s'].' · '.$r['al']).'</small></div></div></article>'; ?></div>

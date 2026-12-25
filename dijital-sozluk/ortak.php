@@ -1,6 +1,6 @@
 <?php
 require __DIR__.'/ayar.php';
-const SURUM = '2.5'; // sitede her güncellemede artırılır
+const SURUM = '2.6'; // sitede her güncellemede artırılır
 function surum() { return '<div style="position:fixed;right:10px;bottom:8px;font:700 13px system-ui,sans-serif;letter-spacing:.06em;color:#AEBBC9;background:#081A30cc;padding:3px 8px;border-radius:6px">Sürüm '.SURUM.'</div>'; }
 
 const BILGI = 'Bu projede yer alan terim anlamlı kelimeler, öğrencilerimiz tarafından “Dilimizin Zenginlikleri Dijital Sözlük Çalışması” faaliyeti kapsamında girilmiştir.';
@@ -88,6 +88,21 @@ function alt() { echo '</main>'.surum().'</body></html>'; }
 
 function sade($x) { return preg_replace('/[^\p{L}\p{N}]/u', '', mb_strtolower(strtr($x, ['I'=>'ı','İ'=>'i']), 'UTF-8')); }
 function ogrenci($r) { return sade($r['ad']).'|'.sade($r['soyad']).'|'.sade($r['sinif']); }
+// En'ler: en çok kelime ekleyen kişiler ve sınıflar (bir kişide ya da sınıfta aynı kelime bir kez sayılır)
+function enler($kayitlar, $adet = 5) {
+  $kisi = []; $sinif = [];
+  foreach ($kayitlar as $r) {
+    $k = sade($r['kelime']); $sn = sade($r['sinif']); $o = ogrenci($r);
+    $kisi[$o]['ad'] = $r['ad'].' '.mb_substr($r['soyad'], 0, 1).'.'; $kisi[$o]['alt'] = $r['sinif']; $kisi[$o]['k'][$k] = true;
+    $sinif[$sn]['ad'] = $r['sinif']; $sinif[$sn]['alt'] = ''; $sinif[$sn]['k'][$k] = true;
+  }
+  $sirala = function ($l) use ($adet) {
+    $l = array_map(fn($x) => ['ad'=>$x['ad'], 'alt'=>$x['alt'], 'n'=>count($x['k'])], array_values($l));
+    usort($l, fn($a,$b) => [$b['n'], anahtar($a['ad'])] <=> [$a['n'], anahtar($b['ad'])]);
+    return array_slice($l, 0, $adet);
+  };
+  return ['En çok kelime ekleyen 5 kişi'=>$sirala($kisi), 'En çok kelime ekleyen 5 sınıf'=>$sirala($sinif)];
+}
 // kelime => [öğrenci => "Ad Soyad (sınıf)"]
 function gonderenler($kayitlar) {
   $g = [];
