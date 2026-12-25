@@ -1,6 +1,6 @@
 <?php
 require __DIR__.'/ayar.php';
-const SURUM = '3.6'; // sitede her güncellemede artırılır
+const SURUM = '3.7'; // sitede her güncellemede artırılır
 function surum() { return '<div style="position:fixed;right:10px;bottom:8px;font:700 13px system-ui,sans-serif;letter-spacing:.06em;color:#AEBBC9;background:#081A30cc;padding:3px 8px;border-radius:6px">Sürüm '.SURUM.'</div>'; }
 
 const BILGI = 'Bu projede yer alan terim anlamlı kelimeler, öğrencilerimiz tarafından “Dilimizin Zenginlikleri Dijital Sözlük Çalışması” faaliyeti kapsamında girilmiştir.';
@@ -35,6 +35,7 @@ function siralama($kayitlar) {
     $l = array_map(fn($x) => ['ad'=>$x['ad'], 'hepsi'=>count($x['hepsi']), 'onayli'=>count($x['onayli'] ?? [])], array_values($l));
     usort($l, fn($a,$b) => [$b['onayli'],$b['hepsi']] <=> [$a['onayli'],$a['hepsi']]);
   }
+  unset($l);
   $etiketli = []; foreach ($s as $sn => $l) $etiketli[$ad[$sn]] = $l;
   return $etiketli;
 }
