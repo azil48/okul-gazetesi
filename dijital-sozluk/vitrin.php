@@ -25,7 +25,7 @@ main{max-width:1280px;margin:auto;padding:16px}
 header{padding:14px 58px 0}h1{font-size:clamp(21px,5.6vw,56px)}header p{font-size:14px}nav{margin-top:8px}nav a,nav button{margin:3px;padding:6px 16px}#suz{padding:6px 12px;margin:3px}
 .bilgi{padding:0 16px 40px;opacity:.85}
 main{padding:10px 16px}#sahne{min-height:0;padding:clamp(20px,4vw,44px)}#sk{font-size:clamp(36px,7vw,92px)}#sa{font-size:clamp(19px,2.4vw,30px);margin:8px 0 14px}
-@media(max-width:699px){header{padding:14px 48px 0}header p{font-size:13px;line-height:1.35;margin-top:4px}header>p+nav{margin-top:10px}nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px -40px 0;padding:0 4px}nav a,#suz{margin:0}nav a{padding:6px 11px;font-size:14px}#suz{order:1;width:100%;max-width:340px}nav button{display:none}}
+@media(max-width:699px){header{padding:14px 48px 0}header p{font-size:13px;line-height:1.35;margin-top:4px}header>p+nav{margin-top:10px}header nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px -40px 0;padding:0 4px}nav a,#suz{margin:0}nav a{padding:6px 11px;font-size:14px}#suz{order:1;width:100%;max-width:340px}header nav button{display:none}}
 #sayfa{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:14px 0 46px}#sayfa[hidden]{display:none}
 #sayfa button{min-width:42px;height:44px;padding:0 10px;border:1px solid #ffffff33;border-radius:14px;background:#102B4C;color:#F7F3E8;font:inherit;font-size:18px;cursor:pointer}#sayfa button:hover{border-color:#F2B134}
 #sayfa button[aria-current]{background:#F2B134;border-color:#F2B134;color:#081A30;font-weight:700}#sayfa button:disabled{opacity:.35;cursor:default}#duvar{scroll-margin-top:16px}
