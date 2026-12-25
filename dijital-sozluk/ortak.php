@@ -1,6 +1,6 @@
 <?php
 require __DIR__.'/ayar.php';
-const SURUM = '1.5'; // sitede her güncellemede artırılır
+const SURUM = '1.6'; // sitede her güncellemede artırılır
 function surum() { return '<div style="position:fixed;right:10px;bottom:8px;font:700 13px system-ui,sans-serif;letter-spacing:.06em;color:#AEBBC9;background:#081A30cc;padding:3px 8px;border-radius:6px">Sürüm '.SURUM.'</div>'; }
 
 // En çok kelime gönderenler: sınıf sınıf, öğrenci öğrenci (aynı kelime bir kez sayılır)
@@ -41,9 +41,12 @@ function degistir(callable $is) {
   $v = $t === '' ? [] : json_decode(substr($t, strpos($t, "\n") + 1), true);
   if (!is_array($v)) { http_response_code(500); exit('Kayıt dosyası bozuk; üzerine yazılmadı.'); }
   $v = $is($v);
-  rewind($f); ftruncate($f, 0);
-  fwrite($f, "<?php exit; ?>\n".json_encode(array_values($v), JSON_UNESCAPED_UNICODE));
-  fflush($f); flock($f, LOCK_UN); fclose($f);
+  $j = json_encode(array_values($v), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+  $yaz = function ($m) use ($f) { rewind($f); return ftruncate($f, 0) && fwrite($f, $m) === strlen($m) && fflush($f); };
+  $tamam = $j !== false && $yaz("<?php exit; ?>\n".$j);
+  if (!$tamam && $j !== false) $yaz($t); // yazılamadıysa önceki kayıtlar geri konur
+  flock($f, LOCK_UN); fclose($f);
+  if (!$tamam) { http_response_code(500); exit('Kaydedilemedi. Lütfen biraz sonra yeniden deneyin.'); }
 }
 
 // Türk alfabesine göre sıralama anahtarı

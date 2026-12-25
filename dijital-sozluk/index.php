@@ -3,6 +3,7 @@ require __DIR__.'/ortak.php';
 // Yazarken sorulan "bu kelime var mı?" sorusu: yalnız evet/hayır döner
 if (is_string($_GET['kontrol'] ?? null)) { echo isset(gonderenler(oku())[sade($_GET['kontrol'])]) ? '1' : '0'; exit; }
 $alanlar = array_map(fn($a) => ['Metal'=>'Metal Teknolojileri','Mobilya'=>'Mobilya ve İç Mekân Tasarımı'][$a] ?? $a, ALANLAR);
+function onay_oturumu() { session_name('sozluk_onay'); session_start(['cookie_httponly'=>true,'cookie_samesite'=>'Lax','cookie_secure'=>!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off','use_strict_mode'=>true]); }
 $mesaj = ''; $p = $_POST;
 $al = function ($k, $n) use ($p) { return mb_substr(trim(is_string($p[$k] ?? null) ? $p[$k] : ''), 0, $n); };
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $al('site', 10) === '') { // "site" alanı robot tuzağı
@@ -21,12 +22,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $al('site', 10) === '') { // "site"
       return $tekrar ? $v : array_merge($v, $yeni);
     });
     if ($tekrar) $mesaj = '⚠ Bu kelime daha önce eklendi: '.implode(', ', $tekrar).'. Lütfen yeni kelime seçin. (Henüz hiçbir kelimen kaydedilmedi.)';
-    else { header('Location: index.php?tamam=1'); exit; }
+    else { // onay ekranı yalnız gerçekten kaydedilen kelimeler için, bir kez gösterilir
+      onay_oturumu(); $_SESSION['kaydedilen'] = ['ad'=>$ad, 'kelimeler'=>array_column($yeni, 'kelime')];
+      header('Location: index.php?tamam=1'); exit;
+    }
   }
 }
-ust('Kelime ekle');
-if (isset($_GET['tamam'])) echo '<div class="kutu"><b>Teşekkürler!</b> Kelimelerin öğretmen onayından sonra dizinde görünecek.</div>';
-if ($mesaj) echo '<div class="kutu"><b>'.h($mesaj).'</b></div>';
+$kaydedilen = null;
+if (isset($_GET['tamam'])) { header('Cache-Control: no-store'); onay_oturumu(); $kaydedilen = $_SESSION['kaydedilen'] ?? null; unset($_SESSION['kaydedilen']); session_write_close(); }
+ust($kaydedilen ? 'Gönderildi' : 'Kelime ekle');
+if ($kaydedilen) {
+  echo '<div class="kutu" role="status" style="background:#E3F5E6;border:3px solid #2E8B45;text-align:center;padding:26px 16px"><div style="font-size:52px;line-height:1" aria-hidden="true">✅</div>
+<h2 style="color:#1C6B30;font-size:25px;margin:10px 0">Başarıyla gönderildi!</h2><p style="margin:0 0 12px;font-size:17px">Teşekkürler '.h($kaydedilen['ad']).'. '.count($kaydedilen['kelimeler']).' kelimen kaydedildi:</p>
+<p style="margin:0 0 14px;font-size:18px;font-weight:700">'.implode('<br>', array_map('h', $kaydedilen['kelimeler'])).'</p>
+<p style="margin:0 0 18px">Öğretmen onayından sonra dizinde görünecek. Yeniden göndermene gerek yok.</p>
+<a href="index.php" style="display:block;background:#0B6E75;color:#fff;font-weight:600;padding:13px;border-radius:8px;text-decoration:none">Yeni kelime ekle</a></div>';
+  alt(); exit;
+}
+if ($mesaj) echo '<div class="kutu" role="alert" style="background:#FFE3A3"><b>Gönderilmedi. '.h($mesaj).'</b></div>';
 $eski = fn($k) => h($al($k, 300));
 echo '<form method="post"><div class="kutu">
 <input name="ad" placeholder="Adın" required maxlength="40" value="'.$eski('ad').'">

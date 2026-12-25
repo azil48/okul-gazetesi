@@ -1111,7 +1111,7 @@ function page_news_form()
             $cnt = row("SELECT SUM(kind='image') i, SUM(kind='video') v, SUM(kind='doc') d FROM files WHERE news_id=?", [$nid]);
             notify(($n ? 'Haber düzenlendi: ' : 'Yeni haber: ') . $v['title'], [($n ? 'Haber düzenlendi: ' : 'Yeni haber eklendi: ') . $v['title'], 'Tarih: ' . $v['date'], 'Dosyalar: ' . (int)$cnt['i'] . ' fotoğraf, ' . (int)$cnt['v'] . ' video, ' . (int)$cnt['d'] . ' belge', 'Bağlantı: ' . news_url($nid)], news_url($nid));
             if ($bad) { flash('Haber kaydedildi ama şu dosyalar eklenemedi: ' . implode(', ', $bad), 'err'); $dest = '?p=news_form&id=' . $nid; }
-            else { flash('Haber kaydedildi.'); $dest = '?p=news&id=' . $nid; }
+            else { flash('✅ Haber başarıyla kaydedildi.'); $dest = '?p=news&id=' . $nid; }
             if (is_xhr()) json_out(['ok' => true, 'go' => $dest]);
             go($dest);
         }
