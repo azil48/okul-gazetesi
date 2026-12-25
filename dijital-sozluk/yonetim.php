@@ -98,7 +98,7 @@ if (!$t) {
   uksort($grup, 'strnatcmp');
   foreach ($grup as $sn => $kayitlar) {
     $bekleyen = count(array_filter($kayitlar, fn($r) => !$r['onay']));
-    echo '<details'.($bekleyen ? ' open' : '').'><summary class="bolum" style="font-size:20px;font-weight:700;cursor:pointer">'.h($sn).' · '.$bekleyen.' bekliyor, '.(count($kayitlar)-$bekleyen).' yayında</summary>';
+    echo '<details'.($bekleyen ? ' open' : '').'><summary class="bolum" style="font-size:20px;font-weight:700;cursor:pointer">'.h($kayitlar[0]['sinif']).' · '.$bekleyen.' bekliyor, '.(count($kayitlar)-$bekleyen).' yayında</summary>';
     foreach ($kayitlar as $r) {
       $diger = $g[sade($r['kelime'])]; unset($diger[ogrenci($r)]);
       echo '<form method="post" class="kutu"><small><b>'.h($r['ad'].' '.$r['soyad']).'</b> · '.h($r['alan']).' · '.($r['onay']?'✅ Yayında':'⏳ Bekliyor').'</small>';
