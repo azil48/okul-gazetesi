@@ -29,7 +29,7 @@ main{max-width:1280px;margin:auto;padding:16px}
 .enler div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px}
 .enler section{background:#102B4C;border:1px solid #ffffff1f;border-radius:20px;padding:16px 18px}.enler h3{font-size:17px;margin-bottom:6px}
 .enler ol{list-style:none;padding:0;counter-reset:s}.enler li{counter-increment:s;display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #ffffff14}
-.enler li::before{content:counter(s);display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:#ffffff1a;font-weight:700}.enler li:first-child::before{background:#F2B134;color:#081A30}
+.enler li::before{content:counter(s);display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:#ffffff1a;font-weight:700}.enler li:nth-child(-n+3)::before{background:none;font-size:24px}.enler li:nth-child(1)::before{content:"🏆"}.enler li:nth-child(2)::before{content:"🥈"}.enler li:nth-child(3)::before{content:"⭐"}
 .enler span{flex:1;min-width:0;overflow-wrap:anywhere}.enler small{opacity:.65;margin-left:8px}.enler b{color:#F2B134;font-size:20px;white-space:nowrap}
 .bos{text-align:center;padding:40px}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
