@@ -1,6 +1,6 @@
 <?php
 require __DIR__.'/ayar.php';
-const SURUM = '3.8'; // sitede her güncellemede artırılır
+const SURUM = '3.9'; // sitede her güncellemede artırılır
 function surum() { return '<div style="position:fixed;right:10px;bottom:8px;font:700 13px system-ui,sans-serif;letter-spacing:.06em;color:#AEBBC9;background:#081A30cc;padding:3px 8px;border-radius:6px">Sürüm '.SURUM.'</div>'; }
 
 const BILGI = 'Bu projede yer alan terim anlamlı kelimeler, öğrencilerimiz tarafından “Dilimizin Zenginlikleri Dijital Sözlük Çalışması” faaliyeti kapsamında girilmiştir.';
@@ -119,11 +119,11 @@ function enler($kayitlar, $adet = 5, $enaz = 4) { // kişi sıralamasına 3'ten 
   $kisi = []; $sinif = [];
   foreach ($kayitlar as $r) {
     $k = sade($r['kelime']); $sn = sade($r['sinif']); $o = ogrenci($r);
-    $kisi[$o]['ad'] = $r['ad'].' '.mb_substr($r['soyad'], 0, 1).'.'; $kisi[$o]['alt'] = $r['sinif']; $kisi[$o]['k'][$k] = true;
+    $kisi[$o]['ad'] = $r['ad'].' '.mb_substr($r['soyad'], 0, 1).'.'; $kisi[$o]['alt'] = $r['sinif']; $kisi[$o]['o'] = md5($o); $kisi[$o]['k'][$k] = true;
     $sinif[$sn]['ad'] = $r['sinif']; $sinif[$sn]['alt'] = ''; $sinif[$sn]['k'][$k] = true;
   }
   $sirala = function ($l, $enaz = 1) use ($adet) {
-    $l = array_map(fn($x) => ['ad'=>$x['ad'], 'alt'=>$x['alt'], 'n'=>count($x['k'])], array_values($l));
+    $l = array_map(fn($x) => ['ad'=>$x['ad'], 'alt'=>$x['alt'], 'o'=>$x['o'] ?? '', 'n'=>count($x['k'])], array_values($l));
     $l = array_filter($l, fn($x) => $x['n'] >= $enaz);
     usort($l, fn($a,$b) => [$b['n'], anahtar($a['ad'])] <=> [$a['n'], anahtar($b['ad'])]);
     return array_slice($l, 0, $adet);

@@ -16,26 +16,27 @@ li span{flex:1;min-width:0;overflow-wrap:anywhere}li small{margin-left:8px}li b{
 .sayac{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:10px}.sayac div{background:#0E2A47;color:#F7F3E8;border-radius:10px;padding:8px 4px;text-align:center;font-size:13px}
 .sayac b,.toplam b{display:block;color:#E8A93B;font-size:28px;font-variant-numeric:tabular-nums}.toplam{text-align:center;color:#F7F3E8;margin-bottom:12px}.toplam b{font-size:44px}
 .sayac button{width:auto;margin:0;background:#0E2A47;color:#F7F3E8;border:2px solid #0E2A47;border-radius:10px;padding:8px 4px;font:13px system-ui,sans-serif;cursor:pointer}.sayac button[aria-expanded=true]{border-color:#E8A93B}
-.liste{scroll-margin-top:12px}.liste h4{margin:14px 0 4px;border-bottom:2px solid #E8A93B;padding-bottom:4px}.liste p{margin:5px 0;overflow-wrap:anywhere}li[role=button]{cursor:pointer}
+.liste{scroll-margin-top:12px}.liste summary{cursor:pointer;font-weight:700;margin-top:6px;border-bottom:2px solid #E8A93B;padding:8px 0}.liste p{margin:5px 0;overflow-wrap:anywhere}li[role=button]{cursor:pointer}
 </style>
 <h2 class="bolum" style="text-align:center">🏆 Zirve</h2>
 <div class="toplam"><b data-n="<?= array_sum($sayac) ?>"><?= array_sum($sayac) ?></b>gönderilen kelime</div>
 <div class="iki"><?php foreach (enler(array_filter($tum, fn($r) => $r['onay'])) as $baslik => $liste) {
   echo '<div class="kutu"><h3>'.h($baslik).'</h3>';
   if (!$liste) echo '<small>'.h($bos[$baslik]).'</small>';
-  else { echo '<ol>'; foreach ($liste as $x) echo '<li><span>'.h($x['ad']).($x['alt']!==''?'<small>'.h($x['alt']).'</small>':'').'</span><b>'.$x['n'].'</b></li>'; echo '</ol>'; }
+  else { echo '<ol>'; foreach ($liste as $x) echo '<li'.($x['o']!==''?' data-o="'.$x['o'].'"':'').'><span>'.h($x['ad']).($x['alt']!==''?'<small>'.h($x['alt']).'</small>':'').'</span><b>'.$x['n'].'</b></li>'; echo '</ol>'; }
   echo '</div>';
 } ?></div>
-<div class="kutu"><h3>Tüm sınıfların gönderdiği kelime sayısı</h3><div class="sayac"><?php foreach ($sayac as $sn => $n) echo $n ? '<button type="button" data-s="'.h($sn).'" aria-expanded="false"><b data-n="'.$n.'">'.$n.'</b>'.h($sn).'</button>' : '<div><b data-n="0">0</b>'.h($sn).'</div>'; ?></div><small>Kelimeleri görmek için sınıfa dokunun.</small></div>
+<div class="kutu"><h3>Tüm sınıfların gönderdiği kelime sayısı</h3><div class="sayac"><?php foreach ($sayac as $sn => $n) echo $n ? '<button type="button" data-s="'.h($sn).'" aria-expanded="false"><b data-n="'.$n.'">'.$n.'</b>'.h($sn).'</button>' : '<div><b data-n="0">0</b>'.h($sn).'</div>'; ?></div><small>Kelimeleri görmek için sınıfa, sonra öğrenci adına dokunun.</small></div>
 <?php // Sınıfın yayınlanan kelimeleri: kim neyi eklemiş
 foreach (array_filter($sayac) as $sn => $n) {
   $kisi = [];
   foreach ($tum as $r) if ($r['sinif'] === $sn && $r['onay']) $kisi[ogrenci($r)][] = $r;
   echo '<div class="kutu liste" data-s="'.h($sn).'" hidden><h3>'.h($sn).' sınıfının kelimeleri</h3>';
   if (!$kisi) echo '<small>Bu sınıfın kelimeleri henüz onay bekliyor.</small>';
-  foreach ($kisi as $k) {
-    echo '<h4>'.h($k[0]['ad'].' '.mb_substr($k[0]['soyad'],0,1).'.').' <small>'.count($k).' kelime</small></h4>';
+  foreach ($kisi as $o => $k) {
+    echo '<details id="o'.md5($o).'"><summary>'.h($k[0]['ad'].' '.mb_substr($k[0]['soyad'],0,1).'.').' <small>'.count($k).' kelime</small></summary>';
     foreach ($k as $r) echo '<p><strong>'.h($r['kelime']).':</strong> '.h($r['anlam']).'</p>';
+    echo '</details>';
   }
   echo '</div>';
 } ?>
@@ -46,6 +47,10 @@ function ac(s){const p=P.find(x=>x.dataset.s===s),acik=!p.hidden;P.forEach(x=>x.
 D.forEach(b=>b.onclick=()=>ac(b.dataset.s));
 // "En çok kelime ekleyen sınıf" satırları da tıklanabilir
 document.querySelectorAll('li span').forEach(e=>{const s=e.firstChild.textContent;if(!P.some(x=>x.dataset.s===s))return;const l=e.parentNode;l.setAttribute('role','button');l.tabIndex=0;l.onclick=()=>ac(s);l.onkeydown=k=>{if(k.key==='Enter')ac(s)}});
+// Sıralamadaki öğrenci adına dokununca yalnız onun kelimeleri açılır
+document.querySelectorAll('li[data-o]').forEach(l=>{const d=document.getElementById('o'+l.dataset.o);if(!d)return;l.setAttribute('role','button');l.tabIndex=0;
+const git=()=>{const p=d.closest('.liste');if(p.hidden)ac(p.dataset.s);document.querySelectorAll('.liste details').forEach(x=>x.open=x===d);setTimeout(()=>d.scrollIntoView({behavior:'smooth'}),60)};
+l.onclick=git;l.onkeydown=k=>{if(k.key==='Enter')git()}});
 // Sayaçlar sıfırdan sayarak gelir
 if (!matchMedia('(prefers-reduced-motion:reduce)').matches) { const L=[...document.querySelectorAll('[data-n]')]; let t0;
   const adim=t=>{t0??=t;const o=Math.min((t-t0)/1200,1);L.forEach(e=>e.textContent=Math.round(e.dataset.n*o));if(o<1)requestAnimationFrame(adim)};
