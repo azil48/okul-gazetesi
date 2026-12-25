@@ -22,7 +22,7 @@ main{max-width:1280px;margin:auto;padding:16px}
 .kart h2{font:800 34px/1.1 A,serif;overflow-wrap:anywhere}.kart p{font:italic 400 19px/1.4 A,serif;margin:8px 0 18px;overflow-wrap:anywhere}
 .bos{text-align:center;padding:40px}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
-<header><h1>Dijital Mesleki Sözlük Dizini</h1><p><?= h(OKUL) ?> · Dilimizin Zenginlikleri</p><nav><a href="index.php">Kelime ekle</a><a href="dizin.php">Dizin</a><button onclick="document.documentElement.requestFullscreen()">Tam ekran</button></nav></header>
+<header><h1>Dijital Mesleki Sözlük Dizini</h1><p><?= h(OKUL) ?> · Dilimizin Zenginlikleri</p><nav><a href="index.php">Kelime ekle</a><a href="dizin.php">Dizin</a><a href="tv.php">TV ekranı</a><a href="tv.php?indir=1">TV dosyasını indir</a><button onclick="document.documentElement.requestFullscreen()">Tam ekran</button></nav></header>
 <main>
 <?php if (!$v) echo '<p class="bos">Vitrin ilk kelimeyi bekliyor.</p>'; else { ?>
 <section id="sahne"><i id="sh"></i><div id="ic"><div id="sk"></div><p id="sa"></p><div class="kim"><b id="sb"></b><div><span id="sn"></span><small id="ss"></small></div></div></div></section>
