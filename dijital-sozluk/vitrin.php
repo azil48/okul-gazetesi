@@ -22,38 +22,25 @@ main{max-width:1280px;margin:auto;padding:16px}
 .kart:hover{transform:translateY(-6px) rotate(-1deg)}@keyframes gel{from{opacity:0;transform:translateY(30px)}}
 .kart h2{font:800 34px/1.1 A,serif;overflow-wrap:anywhere}.kart p{font:italic 400 19px/1.4 A,serif;margin:8px 0 18px;overflow-wrap:anywhere}
 .kart[hidden]{display:none}#suz{font:inherit;color:#F7F3E8;background:#102B4C;border:1px solid #ffffff33;border-radius:99px;padding:8px 14px;margin:4px;max-width:100%}
-.sekme{display:none}
 header{padding:14px 58px 0}h1{font-size:clamp(21px,5.6vw,56px)}header p{font-size:14px}nav{margin-top:8px}nav a,nav button{margin:3px;padding:6px 16px}#suz{padding:6px 12px;margin:3px}
 .bilgi{padding:0 16px 40px;opacity:.85}
 main{padding:10px 16px}#sahne{min-height:0;padding:clamp(20px,4vw,44px)}#sk{font-size:clamp(36px,7vw,92px)}#sa{font-size:clamp(19px,2.4vw,30px);margin:8px 0 14px}
-.enler{margin-bottom:12px}.enler>h2{display:none}.enler section{padding:6px 14px;border-radius:16px}.enler h3{font-size:15px;margin:4px 0}.enler li{padding:3px 0;font-size:15px}
-.enler li::before{width:24px;height:24px;font-size:13px}.enler li:nth-child(-n+3)::before{font-size:19px}.enler b{font-size:17px}.enler small{font-size:12px}
-@media(max-width:699px){header{padding:14px 48px 0}header p{display:none}nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px -40px 0;padding:0 4px}nav a,#suz{margin:0}nav a{padding:6px 14px;font-size:15px}#suz{order:1;width:100%;max-width:340px}nav button{display:none}
-.sekme{display:flex;gap:6px;margin-bottom:6px}.sekme button{flex:1;padding:6px;border:1px solid #ffffff33;border-radius:99px;background:none;color:#F7F3E8;font:inherit;font-size:15px}.sekme button[aria-pressed=true]{background:#F2B134;border-color:#F2B134;color:#081A30;font-weight:700}
-.enler h3{display:none}.enler .liste{display:block}.enler section+section{display:none}.enler.sinif section{display:none}.enler.sinif section+section{display:block}}
+@media(max-width:699px){header{padding:14px 48px 0}header p{display:none}nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px -40px 0;padding:0 4px}nav a,#suz{margin:0}nav a{padding:6px 11px;font-size:14px}#suz{order:1;width:100%;max-width:340px}nav button{display:none}}
 #sayfa{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:14px 0 46px}#sayfa[hidden]{display:none}
 #sayfa button{min-width:42px;height:44px;padding:0 10px;border:1px solid #ffffff33;border-radius:14px;background:#102B4C;color:#F7F3E8;font:inherit;font-size:18px;cursor:pointer}#sayfa button:hover{border-color:#F2B134}
 #sayfa button[aria-current]{background:#F2B134;border-color:#F2B134;color:#081A30;font-weight:700}#sayfa button:disabled{opacity:.35;cursor:default}#duvar{scroll-margin-top:16px}
-.enler{margin-bottom:24px}.enler>h2{font:800 clamp(28px,4vw,42px) A,serif;color:#F2B134;text-align:center;margin-bottom:12px}
-.enler .liste{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px}
-.enler section{background:#102B4C;border:1px solid #ffffff1f;border-radius:20px;padding:16px 18px}.enler h3{font-size:17px;margin-bottom:6px}
-.enler ol{list-style:none;padding:0;counter-reset:s}.enler li{counter-increment:s;display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #ffffff14}
-.enler li::before{content:counter(s);display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:#ffffff1a;font-weight:700}.enler li:nth-child(-n+3)::before{background:none;font-size:24px}.enler li:nth-child(1)::before{content:"🏆"}.enler li:nth-child(2)::before{content:"🥈"}.enler li:nth-child(3)::before{content:"⭐"}
-.enler span{flex:1;min-width:0;overflow-wrap:anywhere}.enler small{opacity:.65;margin-left:8px}.enler b{color:#F2B134;font-size:20px;white-space:nowrap}
 .bos{text-align:center;padding:40px}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
-<?= yetkili() ?><header><h1><a href="vitrin.php" style="color:inherit;text-decoration:none">Dijital Mesleki Sözlük Dizini</a></h1><p><?= h(OKUL) ?> · Dilimizin Zenginlikleri</p><nav><?= alansecimi() ?><a href="index.php">Kelime ekle</a><a href="dizin.php">Dizin</a><a href="tv.php">TV ekranı</a><button onclick="document.documentElement.requestFullscreen()">Tam ekran</button></nav></header>
+<?= yetkili() ?><header><h1><a href="vitrin.php" style="color:inherit;text-decoration:none">Dijital Mesleki Sözlük Dizini</a></h1><p><?= h(OKUL) ?> · Dilimizin Zenginlikleri</p><nav><?= alansecimi() ?><a href="index.php">Kelime ekle</a><a href="dizin.php">Dizin</a><a href="zirve.php">🏆 Zirve</a><a href="tv.php">TV ekranı</a><button onclick="document.documentElement.requestFullscreen()">Tam ekran</button></nav></header>
 <main>
 <?php if (!$v) echo '<p class="bos">Vitrin ilk kelimeyi bekliyor.</p>'; else { ?>
-<section class="enler" aria-label="Zirve"><div class="sekme"><button type="button" aria-pressed="true">🏆 Kişiler</button><button type="button" aria-pressed="false">🏆 Sınıflar</button></div><div class="liste"><?php foreach (enler($l) as $baslik=>$liste) { echo '<section><h3>'.h($baslik).'</h3><ol>'; foreach ($liste as $x) echo '<li><span>'.h($x['ad']).($x['alt']!==''?'<small>'.h($x['alt']).'</small>':'').'</span><b>'.$x['n'].'</b></li>'; echo '</ol></section>'; } ?></div></section>
 <p class="bos" id="yok" hidden>Bu alanda henüz kelime yok.</p>
 <section id="sahne"><i id="sh"></i><div id="ic"><div id="sk"></div><p id="sa"></p><div class="kim"><b id="sb"></b><div><span id="sn"></span><small id="ss"></small></div></div></div></section>
 <div id="duvar"><?php foreach ($v as $i=>$r) echo '<article class="kart" data-al="'.h(alanadi($r['al'])).'" style="--r:'.$renk[$i%6].';animation-delay:'.(min($i,16)*.07).'s"><h2>'.h($r['k']).'</h2><p>'.h($r['a']).'</p><div class="kim"><b>'.h(ilk($r['kim'])).'</b><div>'.h($r['kim']).'<small>'.h($r['s'].' · '.$r['al']).'</small></div></div></article>'; ?></div>
 <nav id="sayfa" aria-label="Sayfalar" hidden></nav>
 <script>
 const V=<?= json_encode($v, JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP) ?>,R=<?= json_encode($renk) ?>,ADET=16; // bir sayfadaki en fazla kelime
-const $=id=>document.getElementById(id);
-document.querySelectorAll(".sekme button").forEach((b,j,L)=>b.onclick=()=>{document.querySelector(".enler").classList.toggle("sinif",j===1);L.forEach(x=>x.setAttribute("aria-pressed",x===b))});let i=0,F=V,S=Math.max(1,parseInt(location.hash.slice(2))||1);
+const $=id=>document.getElementById(id);let i=0,F=V,S=Math.max(1,parseInt(location.hash.slice(2))||1);
 function goster(){if(!F.length)return;const r=F[i%F.length],h=r.k.charAt(0).toLocaleUpperCase("tr");$("sahne").style.setProperty("--r",R[i%R.length]);
 $("sk").textContent=r.k;$("sa").textContent=r.a;$("sh").textContent=h;$("sb").textContent=r.kim.charAt(0).toLocaleUpperCase("tr");$("sn").textContent=r.kim;$("ss").textContent=r.s+" · "+r.al}
 function sayfala(){const a=$("suz").value,K=[...document.querySelectorAll(".kart")].filter(k=>!a||k.dataset.al===a),n=Math.ceil(K.length/ADET);S=Math.min(S,Math.max(n,1));

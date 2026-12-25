@@ -1,6 +1,6 @@
 <?php
 require __DIR__.'/ayar.php';
-const SURUM = '2.9'; // sitede her güncellemede artırılır
+const SURUM = '3.0'; // sitede her güncellemede artırılır
 function surum() { return '<div style="position:fixed;right:10px;bottom:8px;font:700 13px system-ui,sans-serif;letter-spacing:.06em;color:#AEBBC9;background:#081A30cc;padding:3px 8px;border-radius:6px">Sürüm '.SURUM.'</div>'; }
 
 const BILGI = 'Bu projede yer alan terim anlamlı kelimeler, öğrencilerimiz tarafından “Dilimizin Zenginlikleri Dijital Sözlük Çalışması” faaliyeti kapsamında girilmiştir.';
@@ -80,28 +80,31 @@ function ust($baslik) {
 body{margin:0;font-family:system-ui,sans-serif;background:#0E2A47;color:#14233A}header{text-align:center;color:#F7F3E8;padding:18px 58px}h1{margin:0;color:#E8A93B;font-size:25px}
 main{max-width:720px;margin:auto;padding:0 12px 40px}.kutu{background:#F7F3E8;border-radius:14px;padding:16px;margin-bottom:12px}
 input,textarea,select,button{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px;margin:5px 0;border:1px solid #9AA5B4;border-radius:8px;background:#fff}
-button{background:#0B6E75;color:#fff;border:0;font-weight:600}nav{text-align:center;margin-top:10px}nav a{color:#fff;margin:0 10px}
+button{background:#0B6E75;color:#fff;border:0;font-weight:600}nav{text-align:center;margin-top:10px}nav a{color:#fff;margin:0 8px;display:inline-block;white-space:nowrap}
 h2{margin:0 0 4px;color:#0B6E75;font-size:21px}small{color:#4A5A70}.harf a{display:inline-block;padding:6px 10px;font-weight:700;color:#0B6E75}.bolum{color:#E8A93B;margin:18px 4px 8px}
-</style></head><body>'.yetkili().'<header><h1><a href="vitrin.php" style="color:inherit;text-decoration:none">Dijital Mesleki Sözlük Dizini</a></h1><div>'.h(OKUL).' · Dilimizin Zenginlikleri</div><nav><a href="index.php">Kelime ekle</a><a href="dizin.php">Dizin</a><a href="vitrin.php">Vitrin</a></nav>'.bilgi().'</header><main>';
+</style></head><body>'.yetkili().'<header><h1><a href="vitrin.php" style="color:inherit;text-decoration:none">Dijital Mesleki Sözlük Dizini</a></h1><div>'.h(OKUL).' · Dilimizin Zenginlikleri</div><nav><a href="index.php">Kelime ekle</a><a href="dizin.php">Dizin</a><a href="vitrin.php">Vitrin</a><a href="zirve.php">Zirve</a></nav>'.bilgi().'</header><main>';
 }
 function alt() { echo '</main>'.surum().'</body></html>'; }
 
 function sade($x) { return preg_replace('/[^\p{L}\p{N}]/u', '', mb_strtolower(strtr($x, ['I'=>'ı','İ'=>'i']), 'UTF-8')); }
 function ogrenci($r) { return sade($r['ad']).'|'.sade($r['soyad']).'|'.sade($r['sinif']); }
+function siniflar() { $l = []; foreach ([9,10,11,12] as $d) foreach (['AMP-A','AMP-B','AMP-C','AMP-D','AMP-E','ATP-A'] as $s) $l[] = "$d-$s"; return $l; }
+
 // Zirve: en çok kelime ekleyen kişiler ve sınıflar (bir kişide ya da sınıfta aynı kelime bir kez sayılır)
-function enler($kayitlar, $adet = 5) {
+function enler($kayitlar, $adet = 5, $enaz = 4) { // kişi sıralamasına 3'ten fazla kelimesi olanlar girer
   $kisi = []; $sinif = [];
   foreach ($kayitlar as $r) {
     $k = sade($r['kelime']); $sn = sade($r['sinif']); $o = ogrenci($r);
     $kisi[$o]['ad'] = $r['ad'].' '.mb_substr($r['soyad'], 0, 1).'.'; $kisi[$o]['alt'] = $r['sinif']; $kisi[$o]['k'][$k] = true;
     $sinif[$sn]['ad'] = $r['sinif']; $sinif[$sn]['alt'] = ''; $sinif[$sn]['k'][$k] = true;
   }
-  $sirala = function ($l) use ($adet) {
+  $sirala = function ($l, $enaz = 1) use ($adet) {
     $l = array_map(fn($x) => ['ad'=>$x['ad'], 'alt'=>$x['alt'], 'n'=>count($x['k'])], array_values($l));
+    $l = array_filter($l, fn($x) => $x['n'] >= $enaz);
     usort($l, fn($a,$b) => [$b['n'], anahtar($a['ad'])] <=> [$a['n'], anahtar($b['ad'])]);
     return array_slice($l, 0, $adet);
   };
-  return ['En çok kelime ekleyen 5 kişi'=>$sirala($kisi), 'En çok kelime ekleyen 5 sınıf'=>$sirala($sinif)];
+  return ['En çok kelime ekleyen 5 kişi'=>$sirala($kisi, $enaz), 'En çok kelime ekleyen 5 sınıf'=>$sirala($sinif)];
 }
 // kelime => [öğrenci => "Ad Soyad (sınıf)"]
 function gonderenler($kayitlar) {

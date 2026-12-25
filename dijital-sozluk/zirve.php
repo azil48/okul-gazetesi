@@ -1,0 +1,34 @@
+<?php
+require __DIR__.'/ortak.php';
+$tum = oku();
+// Sıralamalar yayınlanan (onaylı) kelimelerden, sayaçlar gönderilen tüm kelimelerden
+$sayac = array_fill_keys(siniflar(), []);
+foreach ($tum as $r) if (isset($sayac[$r['sinif']])) $sayac[$r['sinif']][sade($r['kelime'])] = true;
+$sayac = array_map('count', $sayac);
+$bos = ['En çok kelime ekleyen 5 kişi'=>'Henüz 3’ten fazla kelimesi yayınlanan yok.', 'En çok kelime ekleyen 5 sınıf'=>'Henüz yayınlanan kelime yok.'];
+ust('Zirve');
+?><style>
+main{max-width:900px}.iki{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:12px;margin-bottom:12px}.iki .kutu{margin:0}
+h3{margin:0 0 6px;color:#0B6E75;font-size:17px}ol{list-style:none;margin:0;padding:0;counter-reset:s}li{counter-increment:s;display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #0001}
+li::before{content:counter(s);display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:#0001;font-weight:700}li:nth-child(-n+3)::before{background:none;font-size:23px}
+li:nth-child(1)::before{content:"🏆"}li:nth-child(2)::before{content:"🥈"}li:nth-child(3)::before{content:"⭐"}
+li span{flex:1;min-width:0;overflow-wrap:anywhere}li small{margin-left:8px}li b{color:#0B6E75;font-size:19px}
+.sayac{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:10px}.sayac div{background:#0E2A47;color:#F7F3E8;border-radius:10px;padding:8px 4px;text-align:center;font-size:13px}
+.sayac b,.toplam b{display:block;color:#E8A93B;font-size:28px;font-variant-numeric:tabular-nums}.toplam{text-align:center;color:#F7F3E8;margin-bottom:12px}.toplam b{font-size:44px}
+</style>
+<h2 class="bolum" style="text-align:center">🏆 Zirve</h2>
+<div class="toplam"><b data-n="<?= array_sum($sayac) ?>"><?= array_sum($sayac) ?></b>gönderilen kelime</div>
+<div class="iki"><?php foreach (enler(array_filter($tum, fn($r) => $r['onay'])) as $baslik => $liste) {
+  echo '<div class="kutu"><h3>'.h($baslik).'</h3>';
+  if (!$liste) echo '<small>'.h($bos[$baslik]).'</small>';
+  else { echo '<ol>'; foreach ($liste as $x) echo '<li><span>'.h($x['ad']).($x['alt']!==''?'<small>'.h($x['alt']).'</small>':'').'</span><b>'.$x['n'].'</b></li>'; echo '</ol>'; }
+  echo '</div>';
+} ?></div>
+<div class="kutu"><h3>Tüm sınıfların gönderdiği kelime sayısı</h3><div class="sayac"><?php foreach ($sayac as $sn => $n) echo '<div><b data-n="'.$n.'">'.$n.'</b>'.h($sn).'</div>'; ?></div></div>
+<script>
+// Sayaçlar sıfırdan sayarak gelir
+if (!matchMedia('(prefers-reduced-motion:reduce)').matches) { const L=[...document.querySelectorAll('[data-n]')]; let t0;
+  const adim=t=>{t0??=t;const o=Math.min((t-t0)/1200,1);L.forEach(e=>e.textContent=Math.round(e.dataset.n*o));if(o<1)requestAnimationFrame(adim)};
+  L.forEach(e=>e.textContent=0);requestAnimationFrame(adim);}
+</script>
+<?php alt();
