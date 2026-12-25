@@ -482,6 +482,11 @@ th{font-weight:600;color:var(--ink2)}
 .wm .db{display:block;font-size:clamp(1.3rem,3.4vw,2rem);font-weight:700;letter-spacing:-.02em;margin-top:12px;color:#fff}
 .bp .logo{border-radius:50%;display:block;margin:0 0 18px}
 .bp p{margin:0;max-width:28ch;font-size:1.15rem;line-height:1.45;color:#C9D2E8}
+.sozluk{display:flex;align-items:center;gap:14px;max-width:400px;margin-top:28px;padding:14px 18px;border-radius:var(--r);background:var(--mark);color:var(--navy);text-decoration:none;box-shadow:0 12px 28px rgba(0,0,0,.35);transition:transform .2s}
+.sozluk:hover,.sozluk:focus-visible{transform:translateY(-3px)}
+.sozluk .hrf{flex:none;display:grid;place-items:center;width:50px;height:50px;border-radius:12px;background:var(--navy);color:var(--mark);font-weight:800;font-size:21px}
+.sozluk b{display:block;font-size:1.15rem;line-height:1.25}.sozluk small{display:block;font-size:.9rem;font-weight:600}
+.sozluk .ok{margin-left:auto;font-size:26px;font-weight:800}
 .af{display:flex;align-items:center;padding:36px clamp(24px,5vw,64px)}
 .af>div{width:100%;max-width:400px}
 .lb{position:fixed;inset:0;z-index:50;background:rgba(8,13,26,.94);display:grid;place-items:center;padding:16px;cursor:zoom-out}
@@ -550,7 +555,8 @@ function fail($code, $msg)
 function auth_page($title, $lead, $body)
 {
     head($title, 'auth');
-    echo '<div class="auth"><aside class="bp"><div>' . logo_html(132) . '<h2 class="wm"><span class="sch">Giresun Mesleki ve Teknik Anadolu Lisesi</span><span class="bg1">Okul <span>Gazetesi</span></span><span class="db">Veri Tabanı Sistemi</span></h2></div><p>Haberler, fotoğraflar, videolar ve belgeler tek arşivde. Yalnızca yetkili kullanıcılar girebilir.</p></aside>'
+    echo '<div class="auth"><aside class="bp"><div>' . logo_html(132) . '<h2 class="wm"><span class="sch">Giresun Mesleki ve Teknik Anadolu Lisesi</span><span class="bg1">Okul <span>Gazetesi</span></span><span class="db">Veri Tabanı Sistemi</span></h2>'
+        . '<a class="sozluk" href="dijital-sozluk/"><span class="hrf" aria-hidden="true">Aa</span><span><b>Dijital Mesleki Sözlük</b><small>Kelimeni ekle, sözlüğü keşfet</small></span><span class="ok" aria-hidden="true">→</span></a></div><p>Haberler, fotoğraflar, videolar ve belgeler tek arşivde. Yalnızca yetkili kullanıcılar girebilir.</p></aside>'
         . '<section class="af"><div><h1 style="font-size:2.2rem">' . e($title) . '</h1>' . ($lead !== '' ? '<p class="sub">' . e($lead) . '</p>' : '') . $body . '</div></section></div>';
     foot();
 }

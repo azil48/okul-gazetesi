@@ -1,6 +1,6 @@
 <?php
 require __DIR__.'/ayar.php';
-const SURUM = '1.3'; // sitede her güncellemede artırılır
+const SURUM = '1.4'; // sitede her güncellemede artırılır
 function surum() { return '<div style="position:fixed;right:10px;bottom:8px;font:700 13px system-ui,sans-serif;letter-spacing:.06em;color:#AEBBC9;background:#081A30cc;padding:3px 8px;border-radius:6px">Sürüm '.SURUM.'</div>'; }
 
 // En çok kelime gönderenler: sınıf sınıf, öğrenci öğrenci (aynı kelime bir kez sayılır)
