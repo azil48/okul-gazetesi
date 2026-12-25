@@ -2,7 +2,7 @@
 // Duyuru TV ekranı: kaydırma yok, onaylı kelimeler tek tek döner. ?indir=1 internetsiz çalışan tek dosya verir.
 require __DIR__.'/ortak.php';
 $l = array_values(array_filter(oku(), fn($r) => $r['onay']));
-$v = array_map(fn($r) => ['k'=>$r['kelime'],'a'=>$r['anlam'],'kim'=>$r['ad'].' '.mb_substr($r['soyad'],0,1).'.','s'=>$r['sinif'],'al'=>$r['alan']], $l);
+$v = array_map(fn($r) => ['k'=>$r['kelime'],'a'=>$r['anlam'],'kim'=>$r['ad'].' '.mb_substr($r['soyad'],0,1).'.','s'=>$r['sinif'],'al'=>alanadi($r['alan'])], $l);
 $indir = isset($_GET['indir']);
 if ($indir) header('Content-Disposition: attachment; filename="sozluk-tv.html"');
 header('Content-Type: text/html; charset=utf-8');
@@ -12,30 +12,47 @@ header('Content-Type: text/html; charset=utf-8');
   $d = __DIR__."/font/$ad-$s-$w-$st.woff2";
   if (is_file($d)) echo "@font-face{font-family:$f;font-weight:$w;font-style:$st;src:url(data:font/woff2;base64,".base64_encode(file_get_contents($d)).") format('woff2');unicode-range:$u}\n";
 } ?>
-*{box-sizing:border-box;margin:0}html,body{width:100%;height:100%;overflow:hidden}
-body{--r:#F2B134;background:radial-gradient(circle at 85% 25%,color-mix(in srgb,var(--r) 28%,transparent),transparent 55%),#081A30;color:#F7F3E8;font-family:S,system-ui,sans-serif;display:flex;flex-direction:column;padding:3vh 4vw;transition:background .6s}
-header{display:flex;justify-content:space-between;align-items:baseline;gap:2vw;border-bottom:1px solid #ffffff2a;padding-bottom:2vh}
-h1{font:800 min(3.4vw,6vh)/1.1 A,serif;color:#F2B134}header p{font-size:min(1.6vw,2.9vh);opacity:.75;text-align:right}
-main{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;position:relative;transition:opacity .6s,transform .6s}main.git{opacity:0;transform:translateY(3vh)}
-#sh{position:absolute;right:0;top:50%;transform:translateY(-50%);font:800 70vh/1 A,serif;color:var(--r);opacity:.12}
-#sk{font:800 min(9vw,17vh)/1.05 A,serif;color:var(--r);overflow-wrap:anywhere;position:relative}
-#sa{font:italic 400 min(3.6vw,6.4vh)/1.3 A,serif;max-width:78vw;margin:3vh 0 5vh;overflow-wrap:anywhere;position:relative}
-.kim{display:flex;align-items:center;gap:1.2vw;position:relative}.kim b{display:grid;place-items:center;width:8vh;height:8vh;border-radius:50%;background:var(--r);color:#081A30;font:800 4vh A,serif}
-#sn{font-size:min(2.4vw,4.2vh)}.kim small{display:block;opacity:.7;font-size:min(1.6vw,2.9vh)}
-footer{display:flex;align-items:center;gap:2vw;font-size:2.4vh;opacity:.8}#cizgi{flex:1;height:.8vh;border-radius:9px;background:#ffffff1f;overflow:hidden}#cizgi i{display:block;height:100%;background:var(--r);transform-origin:left;animation:dol 10s linear}
+*{box-sizing:border-box;margin:0}#suz{font:inherit;font-size:min(1.6vw,2.9vh);color:#F7F3E8;background:#102B4C;border:1px solid #ffffff44;border-radius:99px;padding:1vh 1.4vw;align-self:center}html,body{width:100%;height:100%;overflow:hidden}
+body{--r:#F2B134;background:#081A30;color:#F7F3E8;font-family:S,system-ui,sans-serif;display:flex;flex-direction:column;gap:2.2vh;padding:2.5vh 3vw}
+header{display:flex;justify-content:space-between;align-items:center;gap:2vw}
+h1{font:800 min(3.4vw,6vh)/1.1 A,serif;color:#F2B134}header p{font-size:min(1.4vw,2.5vh);opacity:.75;text-align:right}
+#sahne{flex:1;min-height:0;position:relative;overflow:hidden;border-radius:3vh;padding:3vh 3vw;background:radial-gradient(circle at 85% 20%,color-mix(in srgb,var(--r) 30%,transparent),transparent 60%),#102B4C;border:1px solid #ffffff1f;box-shadow:0 2vh 5vh #0007;display:flex;flex-direction:column;justify-content:center;transition:background .6s}
+#m{transition:opacity .6s,transform .6s}#m.git{opacity:0;transform:translateY(3vh)}
+#sh{position:absolute;right:2vw;bottom:-12vh;font:800 60vh/1 A,serif;color:var(--r);opacity:.12}
+#sk{font:800 min(7vw,12vh)/1.05 A,serif;color:var(--r);overflow-wrap:anywhere;position:relative}
+#sa{font:italic 400 min(2.9vw,5.2vh)/1.3 A,serif;max-width:74vw;margin:1.5vh 0 2.5vh;overflow-wrap:anywhere;position:relative}
+.kim{display:flex;align-items:center;gap:1vw;position:relative}.kim b{display:grid;place-items:center;width:6.5vh;height:6.5vh;flex:none;border-radius:50%;background:var(--r);color:#081A30;font:800 3.2vh A,serif}
+#sn{font-size:min(2vw,3.4vh)}.kim small{display:block;opacity:.7;font-size:min(1.3vw,2.3vh)}
+#kartlar{height:25vh;display:grid;grid-template-columns:repeat(4,1fr);gap:1.4vw}
+.kart{--r:#F2B134;background:#F7F3E8;color:#14233A;border-top:1.1vh solid var(--r);border-radius:2.2vh;padding:1.8vh 1.2vw;overflow:hidden;box-shadow:0 1.5vh 3vh #0006;animation:gel .7s both}
+.kart h2{font:800 min(2.2vw,3.9vh)/1.1 A,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kart p{font:italic 400 min(1.35vw,2.4vh)/1.35 A,serif;margin:1vh 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.kart small{font-size:min(1.1vw,1.9vh);opacity:.65}@keyframes gel{from{opacity:0;transform:translateY(3vh)}}
+footer{display:flex;align-items:center;gap:2vw;font-size:2.2vh;opacity:.8}#cizgi{flex:1;height:.7vh;border-radius:9px;background:#ffffff1f;overflow:hidden}#cizgi i{display:block;height:100%;background:var(--r);transform-origin:left;animation:dol 10s linear}
 @keyframes dol{from{transform:scaleX(0)}}
 </style></head><body>
-<header><h1>Dijital Mesleki Sözlük</h1><p><?= h(OKUL) ?><br>Dilimizin Zenginlikleri</p></header>
-<main id="m"><div id="sh"></div><div id="sk"></div><p id="sa"></p><div class="kim"><b id="sb"></b><div><span id="sn"></span><small id="ss"></small></div></div></main>
+<header><h1>Dijital Mesleki Sözlük</h1><?= alansecimi() ?><p><?= h(OKUL) ?><br>Dilimizin Zenginlikleri</p></header>
+<main id="sahne"><div id="sh"></div><div id="m"><div id="sk"></div><p id="sa"></p><div class="kim"><b id="sb"></b><div><span id="sn"></span><small id="ss"></small></div></div></div></main>
+<div id="kartlar"></div>
 <footer><span id="say"></span><div id="cizgi"><i></i></div><span><?= $indir ? 'Güncelleme: '.date('d.m.Y') : 'Sürüm '.SURUM ?></span></footer>
 <script>
 const V=<?= json_encode($v, JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP) ?>,R=['#F2B134','#2EC4B6','#FF6B57','#9B8CFF','#6BCB77','#4EA8FF'];
-const $=id=>document.getElementById(id);let i=0;
-function goster(){const r=V[i]||{k:'Sözlük',a:'İlk kelime bekleniyor.',kim:'',s:'',al:''},H=x=>x.charAt(0).toLocaleUpperCase('tr');
+const $=id=>document.getElementById(id);let i=0,F=V,zaman;
+function goster(){const r=F[i]||{k:'Sözlük',a:$('suz').value?'Bu alanda henüz kelime yok.':'İlk kelime bekleniyor.',kim:'',s:'',al:''},H=x=>x.charAt(0).toLocaleUpperCase('tr');
 document.body.style.setProperty('--r',R[i%R.length]);$('sk').textContent=r.k;$('sa').textContent=r.a;$('sh').textContent=H(r.k);$('sb').textContent=H(r.kim);$('sb').hidden=!r.kim;
-$('sn').textContent=r.kim;$('ss').textContent=r.s&&r.s+' · '+r.al;$('say').textContent=V.length?(i+1)+' / '+V.length:'';
+$('sn').textContent=r.kim;$('ss').textContent=r.s&&r.s+' · '+r.al;$('say').textContent=F.length?(i+1)+' / '+F.length:'';
+// sığmayan uzun anlamda yazı küçülür
+const a=$('sa'),o=$('sahne');a.style.fontSize='';for(let n=0;n<20&&o.scrollHeight>o.clientHeight&&$('m').offsetHeight>o.clientHeight*.94;n++)a.style.fontSize=parseFloat(getComputedStyle(a).fontSize)*.94+'px';
+// altta sıradaki dört kelime
+$('kartlar').replaceChildren(...F.map((_,n)=>n).slice(0,Math.min(4,F.length-1)).map(n=>{const j=(i+n+1)%F.length,x=F[j],k=document.createElement('article');k.className='kart';k.style.setProperty('--r',R[j%R.length]);
+for(const [t,m] of [['h2',x.k],['p',x.a],['small',x.kim+' · '+x.s]]){const e=document.createElement(t);e.textContent=m;k.append(e)}return k}));
 const c=$('cizgi').firstChild;c.style.animation='none';c.offsetWidth;c.style.animation=''}
-goster();if(V.length>1)setInterval(()=>{$('m').classList.add('git');setTimeout(()=>{i=(i+1)%V.length;goster();$('m').classList.remove('git')},600)},10000);
+function sonraki(){$('m').classList.add('git');zaman=setTimeout(()=>{i=(i+1)%F.length;goster();$('m').classList.remove('git');kur()},600)}
+function kur(){clearTimeout(zaman);if(F.length>1)zaman=setTimeout(sonraki,9400)}
+function suz(){const a=$('suz').value;F=a?V.filter(r=>r.al===a):V;i=0;$('m').classList.remove('git');goster();kur();try{localStorage.setItem('alan',a)}catch(e){}}
+// seçilen alan hatırlanır; liste boş kalırsa Tümü
+try{$('suz').value=localStorage.getItem('alan')||''}catch(e){}if($('suz').selectedIndex<0)$('suz').value='';
+$('suz').onchange=()=>{suz();$('suz').blur()};suz();
 // Tıklayınca veya bir tuşa basınca tam ekran
-const tam=()=>document.fullscreenElement||document.documentElement.requestFullscreen();addEventListener('click',tam);addEventListener('keydown',tam);
+const tam=e=>e.target.id==='suz'||document.fullscreenElement||document.documentElement.requestFullscreen();addEventListener('click',tam);addEventListener('keydown',tam);
 </script></body></html>

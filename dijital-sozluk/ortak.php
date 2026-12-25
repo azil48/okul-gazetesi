@@ -1,7 +1,15 @@
 <?php
 require __DIR__.'/ayar.php';
-const SURUM = '1.9'; // sitede her güncellemede artırılır
+const SURUM = '2.0'; // sitede her güncellemede artırılır
 function surum() { return '<div style="position:fixed;right:10px;bottom:8px;font:700 13px system-ui,sans-serif;letter-spacing:.06em;color:#AEBBC9;background:#081A30cc;padding:3px 8px;border-radius:6px">Sürüm '.SURUM.'</div>'; }
+
+// Alan adının ekranda görünen hali
+function alanadi($x) { return ['Metal'=>'Metal Teknolojileri','Mobilya'=>'Mobilya ve İç Mekân Tasarımı'][$x] ?? $x; }
+function alansecimi() {
+  $s = '<select id="suz" aria-label="Alan seç"><option value="">Tüm alanlar</option>';
+  foreach (array_unique(array_map('alanadi', ALANLAR)) as $a) $s .= '<option>'.h($a).'</option>';
+  return $s.'</select>';
+}
 
 // En çok kelime gönderenler: sınıf sınıf, öğrenci öğrenci (aynı kelime bir kez sayılır)
 function siralama($kayitlar) {
