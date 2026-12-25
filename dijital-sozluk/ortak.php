@@ -1,6 +1,6 @@
 <?php
 require __DIR__.'/ayar.php';
-const SURUM = '3.9'; // sitede her güncellemede artırılır
+const SURUM = '4.0'; // sitede her güncellemede artırılır
 function surum() { return '<div style="position:fixed;right:10px;bottom:8px;font:700 13px system-ui,sans-serif;letter-spacing:.06em;color:#AEBBC9;background:#081A30cc;padding:3px 8px;border-radius:6px">Sürüm '.SURUM.'</div>'; }
 
 const BILGI = 'Bu projede yer alan terim anlamlı kelimeler, öğrencilerimiz tarafından “Dilimizin Zenginlikleri Dijital Sözlük Çalışması” faaliyeti kapsamında girilmiştir.';
@@ -99,15 +99,20 @@ function anahtarlar($x) {
 }
 function kullanilanlar($kayitlar) { $s = []; foreach ($kayitlar as $r) foreach (anahtarlar($r['kelime']) as $k) $s[$k] = true; return $s; }
 function ogrenci($r) { return sade($r['ad']).'|'.sade($r['soyad']).'|'.sade($r['sinif']); }
-// Aynı öğrencinin kelimeleri art arda gelmesin: her adımda, öncekinden farklı ve en çok kelimesi kalan öğrenciden al
+// Art arda aynı öğrenci, alan ve sınıf gelmesin: her adımda öncekinden en farklı olanı, eşitlikte elinde en çok kalanı al
 function karistir($l) {
-  $g = []; foreach ($l as $r) $g[ogrenci($r)][] = $r;
+  $g = []; $alan = []; $sinif = [];
+  foreach ($l as $r) { $g[ogrenci($r)][] = $r; $a = alanadi($r['alan'] ?? ''); $alan[$a] = ($alan[$a] ?? 0) + 1; $sinif[$r['sinif']] = ($sinif[$r['sinif']] ?? 0) + 1; }
   $s = []; $son = null;
   while ($g) {
-    $sec = null;
-    foreach ($g as $o => $x) if ($o !== $son && ($sec === null || count($x) > count($g[$sec]))) $sec = $o;
-    $sec ??= array_key_first($g);
-    $s[] = array_shift($g[$sec]); $son = $sec;
+    $sec = null; $en = null;
+    foreach ($g as $o => $x) {
+      $r = $x[0]; $a = alanadi($r['alan'] ?? '');
+      $puan = [$son === null || $o !== ogrenci($son), $son === null || $a !== alanadi($son['alan'] ?? ''), $son === null || $r['sinif'] !== $son['sinif'], $alan[$a], $sinif[$r['sinif']], count($x)];
+      if ($en === null || $puan > $en) { $en = $puan; $sec = $o; }
+    }
+    $son = array_shift($g[$sec]); $s[] = $son;
+    $alan[alanadi($son['alan'] ?? '')]--; $sinif[$son['sinif']]--;
     if (!$g[$sec]) unset($g[$sec]);
   }
   return $s;
