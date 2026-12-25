@@ -1,6 +1,6 @@
 <?php
 require __DIR__.'/ayar.php';
-const SURUM = '4.0'; // sitede her güncellemede artırılır
+const SURUM = '4.1'; // sitede her güncellemede artırılır
 function surum() { return '<div style="position:fixed;right:10px;bottom:8px;font:700 13px system-ui,sans-serif;letter-spacing:.06em;color:#AEBBC9;background:#081A30cc;padding:3px 8px;border-radius:6px">Sürüm '.SURUM.'</div>'; }
 
 const BILGI = 'Bu projede yer alan terim anlamlı kelimeler, öğrencilerimiz tarafından “Dilimizin Zenginlikleri Dijital Sözlük Çalışması” faaliyeti kapsamında girilmiştir.';
@@ -99,23 +99,18 @@ function anahtarlar($x) {
 }
 function kullanilanlar($kayitlar) { $s = []; foreach ($kayitlar as $r) foreach (anahtarlar($r['kelime']) as $k) $s[$k] = true; return $s; }
 function ogrenci($r) { return sade($r['ad']).'|'.sade($r['soyad']).'|'.sade($r['sinif']); }
-// Art arda aynı öğrenci, alan ve sınıf gelmesin: her adımda öncekinden en farklı olanı, eşitlikte elinde en çok kalanı al
+// Listeleri birbirine eşit aralıklarla dağıtır: az kelimesi olan alan ya da öğrenci de baştan sona serpilir
+function yay($gruplar) {
+  $s = [];
+  foreach (array_values($gruplar) as $g => $l) foreach ($l as $i => $r) $s[] = [($i + 0.5) / count($l), -count($l), $g, $r];
+  usort($s, fn($a,$b) => [$a[0],$a[1],$a[2]] <=> [$b[0],$b[1],$b[2]]);
+  return array_column($s, 3);
+}
+// Vitrin ve TV sırası: önce her alanın içinde öğrenciler, sonra alanlar karıştırılır
 function karistir($l) {
-  $g = []; $alan = []; $sinif = [];
-  foreach ($l as $r) { $g[ogrenci($r)][] = $r; $a = alanadi($r['alan'] ?? ''); $alan[$a] = ($alan[$a] ?? 0) + 1; $sinif[$r['sinif']] = ($sinif[$r['sinif']] ?? 0) + 1; }
-  $s = []; $son = null;
-  while ($g) {
-    $sec = null; $en = null;
-    foreach ($g as $o => $x) {
-      $r = $x[0]; $a = alanadi($r['alan'] ?? '');
-      $puan = [$son === null || $o !== ogrenci($son), $son === null || $a !== alanadi($son['alan'] ?? ''), $son === null || $r['sinif'] !== $son['sinif'], $alan[$a], $sinif[$r['sinif']], count($x)];
-      if ($en === null || $puan > $en) { $en = $puan; $sec = $o; }
-    }
-    $son = array_shift($g[$sec]); $s[] = $son;
-    $alan[alanadi($son['alan'] ?? '')]--; $sinif[$son['sinif']]--;
-    if (!$g[$sec]) unset($g[$sec]);
-  }
-  return $s;
+  $g = [];
+  foreach ($l as $r) $g[alanadi($r['alan'] ?? '')][ogrenci($r)][] = $r;
+  return yay(array_map('yay', $g));
 }
 function siniflar() { $l = []; foreach ([9,10,11,12] as $d) foreach (['AMP-A','AMP-B','AMP-C','AMP-D','AMP-E','ATP-A'] as $s) $l[] = "$d-$s"; return $l; }
 
