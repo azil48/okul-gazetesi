@@ -31,7 +31,7 @@ h1{font:800 min(3.4vw,6vh)/1.1 A,serif;color:#F2B134}header p{font-size:min(1.4v
 footer{display:flex;align-items:center;gap:2vw;font-size:2.2vh;opacity:.8}#cizgi{flex:1;height:.7vh;border-radius:9px;background:#ffffff1f;overflow:hidden}#cizgi i{display:block;height:100%;background:var(--r);transform-origin:left;animation:dol 10s linear}
 @keyframes dol{from{transform:scaleX(0)}}
 </style></head><body>
-<header><h1>Dijital Mesleki Sözlük</h1><?= alansecimi() ?><p><?= h(OKUL) ?><br>Dilimizin Zenginlikleri</p></header>
+<header><h1><?= $indir ? 'Dijital Mesleki Sözlük' : '<a href="vitrin.php" style="color:inherit;text-decoration:none">Dijital Mesleki Sözlük</a>' ?></h1><?= alansecimi() ?><p><?= h(OKUL) ?><br>Dilimizin Zenginlikleri</p></header>
 <?= bilgi() ?>
 <main id="sahne"><div id="sh"></div><div id="m"><div id="sk"></div><p id="sa"></p><div class="kim"><b id="sb"></b><div><span id="sn"></span><small id="ss"></small></div></div></div></main>
 <div id="kartlar"></div>
@@ -55,5 +55,5 @@ function suz(){const a=$('suz').value;F=a?V.filter(r=>r.al===a):V;i=0;$('m').cla
 try{$('suz').value=localStorage.getItem('alan')||''}catch(e){}if($('suz').selectedIndex<0)$('suz').value='';
 $('suz').onchange=()=>{suz();$('suz').blur()};suz();
 // Tıklayınca veya bir tuşa basınca tam ekran
-const tam=e=>e.target.id==='suz'||document.fullscreenElement||document.documentElement.requestFullscreen();addEventListener('click',tam);addEventListener('keydown',tam);
+const tam=e=>e.target.closest('#suz,a')||document.fullscreenElement||document.documentElement.requestFullscreen();addEventListener('click',tam);addEventListener('keydown',tam);
 </script></body></html>
