@@ -94,13 +94,16 @@ if (!$t) {
     }
     echo '</div>';
   }
+  if ($l) echo '<div class="kutu"><b>Kelime düzenleme</b><br><small>Kelimeyi, anlamını ya da sınıfını değiştirip altındaki kaydet düğmesine basın.</small><input type="search" id="ara" placeholder="Kelime veya öğrenci ara" autocomplete="off"></div>
+<script>addEventListener("DOMContentLoaded",()=>{const k=t=>t.toLocaleLowerCase("tr"),F=[...document.querySelectorAll("form")].filter(f=>f.querySelector("[name=kelime]"));
+document.getElementById("ara").oninput=e=>{const a=k(e.target.value.trim());F.forEach(f=>{f.hidden=!!a&&!k(f.querySelector("[name=kelime]").value+" "+f.querySelector("b").textContent).includes(a)})}})</script>';
   $g = gonderenler($l);
   $sinifi = fn($r) => mb_strtoupper(strtr(sade($r['sinif']), ['i'=>'İ','ı'=>'I']), 'UTF-8');
   $grup = []; foreach ($l as $r) $grup[$sinifi($r)][] = $r;
   uksort($grup, 'strnatcmp');
   foreach ($grup as $sn => $kayitlar) {
     $bekleyen = count(array_filter($kayitlar, fn($r) => !$r['onay']));
-    echo '<details'.($bekleyen ? ' open' : '').'><summary class="bolum" style="font-size:20px;font-weight:700;cursor:pointer">'.h($kayitlar[0]['sinif']).' · '.$bekleyen.' bekliyor, '.(count($kayitlar)-$bekleyen).' yayında</summary>';
+    echo '<details open><summary class="bolum" style="font-size:20px;font-weight:700;cursor:pointer">'.h($kayitlar[0]['sinif']).' · '.$bekleyen.' bekliyor, '.(count($kayitlar)-$bekleyen).' yayında</summary>';
     foreach ($kayitlar as $r) {
       $diger = $g[sade($r['kelime'])]; unset($diger[ogrenci($r)]);
       echo '<form method="post" class="kutu"><small><b>'.h($r['ad'].' '.$r['soyad']).'</b> · '.h($r['alan']).' · '.($r['onay']?'✅ Yayında':'⏳ Bekliyor').'</small>';
