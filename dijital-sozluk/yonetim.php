@@ -45,9 +45,22 @@ if (!$t) {
     }
     echo '</div>';
   }
-  foreach ($l as $r) echo '<form method="post" class="kutu"><small>'.h($r['ad'].' '.$r['soyad'].' · '.$r['sinif'].' · '.$r['alan'].' · '.$r['tarih']).' · <b>'.($r['onay']?'Yayında':'Bekliyor').'</b></small>
-<input name="kelime" value="'.h($r['kelime']).'"><textarea name="anlam">'.h($r['anlam']).'</textarea><input type="hidden" name="id" value="'.h($r['id']).'"><input type="hidden" name="t" value="'.h($t).'">
-<button name="is" value="onay">Kaydet ve yayınla</button><button name="is" value="gizle" style="background:#24476E">Yayından kaldır</button><button name="is" value="sil" style="background:#A23B1E" onclick="return confirm(\'Silinsin mi?\')">Sil</button></form>';
+  $g = gonderenler($l);
+  $sinifi = fn($r) => mb_strtoupper(strtr(sade($r['sinif']), ['i'=>'İ','ı'=>'I']), 'UTF-8');
+  $grup = []; foreach ($l as $r) $grup[$sinifi($r)][] = $r;
+  uksort($grup, 'strnatcmp');
+  foreach ($grup as $sn => $kayitlar) {
+    $bekleyen = count(array_filter($kayitlar, fn($r) => !$r['onay']));
+    echo '<details'.($bekleyen ? ' open' : '').'><summary class="bolum" style="font-size:20px;font-weight:700;cursor:pointer">'.h($sn).' · '.$bekleyen.' bekliyor, '.(count($kayitlar)-$bekleyen).' yayında</summary>';
+    foreach ($kayitlar as $r) {
+      $diger = $g[sade($r['kelime'])]; unset($diger[ogrenci($r)]);
+      echo '<form method="post" class="kutu"><small><b>'.h($r['ad'].' '.$r['soyad']).'</b> · '.h($r['alan']).' · '.($r['onay']?'✅ Yayında':'⏳ Bekliyor').'</small>';
+      if ($diger) echo '<div style="background:#FFE3A3;border-radius:8px;padding:8px;margin:6px 0">⚠ Aynı kelimeyi gönderen: '.h(implode(', ', $diger)).'</div>';
+      echo '<input name="kelime" value="'.h($r['kelime']).'"><textarea name="anlam">'.h($r['anlam']).'</textarea><input type="hidden" name="id" value="'.h($r['id']).'"><input type="hidden" name="t" value="'.h($t).'">
+<button name="is" value="onay">'.($r['onay']?'Düzeltmeyi kaydet':'Onayla ve yayınla').'</button>'.($r['onay']?'<button name="is" value="gizle" style="background:#24476E">Yayından kaldır</button>':'').'<button name="is" value="sil" style="background:#A23B1E" onclick="return confirm(\'Silinsin mi?\')">Sil</button></form>';
+    }
+    echo '</details>';
+  }
   if (!$l) echo '<div class="kutu">Henüz kayıt yok.</div>';
 }
 alt();

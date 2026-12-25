@@ -1,6 +1,6 @@
 <?php
 require __DIR__.'/ayar.php';
-const SURUM = '1.1'; // sitede her güncellemede artırılır
+const SURUM = '1.2'; // sitede her güncellemede artırılır
 function surum() { return '<div style="position:fixed;right:10px;bottom:8px;font:700 13px system-ui,sans-serif;letter-spacing:.06em;color:#AEBBC9;background:#081A30cc;padding:3px 8px;border-radius:6px">Sürüm '.SURUM.'</div>'; }
 
 // En çok kelime gönderenler: sınıf sınıf, öğrenci öğrenci (aynı kelime bir kez sayılır)
@@ -66,3 +66,12 @@ h2{margin:0 0 4px;color:#0B6E75;font-size:21px}small{color:#4A5A70}.harf a{displ
 </style></head><body><header><h1>Dijital Mesleki Sözlük Dizini</h1><div>'.h(OKUL).' · Dilimizin Zenginlikleri</div><nav><a href="index.php">Kelime ekle</a><a href="dizin.php">Dizin</a><a href="vitrin.php">Vitrin</a></nav></header><main>';
 }
 function alt() { echo '</main>'.surum().'</body></html>'; }
+
+function sade($x) { return preg_replace('/[^\p{L}\p{N}]/u', '', mb_strtolower(strtr($x, ['I'=>'ı','İ'=>'i']), 'UTF-8')); }
+function ogrenci($r) { return sade($r['ad']).'|'.sade($r['soyad']).'|'.sade($r['sinif']); }
+// kelime => [öğrenci => "Ad Soyad (sınıf)"]
+function gonderenler($kayitlar) {
+  $g = [];
+  foreach ($kayitlar as $r) $g[sade($r['kelime'])][ogrenci($r)] = $r['ad'].' '.$r['soyad'].' ('.$r['sinif'].')';
+  return $g;
+}

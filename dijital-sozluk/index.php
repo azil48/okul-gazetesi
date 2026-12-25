@@ -11,9 +11,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $al('site', 10) === '') { // "site"
     if ($k !== '' && $a !== '') $yeni[] = ['id'=>bin2hex(random_bytes(6)),'tarih'=>date('d.m.Y H:i'),'ad'=>$ad,'soyad'=>$soyad,'sinif'=>$sinif,'alan'=>$alan,'kelime'=>$k,'anlam'=>$a,'onay'=>false];
   }
   if ($ad===''||$soyad===''||$sinif===''||!in_array($alan, $alanlar, true)||count($yeni)!==3) $mesaj = 'Lütfen bütün alanları doldurun.';
-  else { degistir(fn($v) => array_merge($v, $yeni)); header('Location: index.php?tamam=1'); exit; }
+  else {
+    $g = gonderenler(oku()); $ayni = [];
+    foreach ($yeni as $y) { $d = $g[sade($y['kelime'])] ?? []; unset($d[ogrenci($y)]); if ($d) $ayni[] = $y['kelime']; }
+    degistir(fn($v) => array_merge($v, $yeni));
+    header('Location: index.php?tamam=1'.($ayni ? '&ayni='.rawurlencode(mb_substr(implode(', ', $ayni),0,160)) : '')); exit;
+  }
 }
 ust('Kelime ekle');
+if (is_string($_GET['ayni'] ?? null)) echo '<div class="kutu" style="background:#FFE3A3">⚠ Şu kelimeyi başka bir öğrenci de göndermiş: <b>'.h(mb_substr($_GET['ayni'],0,160)).'</b>. İstersen farklı bir kelime de gönderebilirsin.</div>';
 if (isset($_GET['tamam'])) echo '<div class="kutu"><b>Teşekkürler!</b> Kelimelerin öğretmen onayından sonra dizinde görünecek.</div>';
 if ($mesaj) echo '<div class="kutu"><b>'.h($mesaj).'</b></div>';
 $eski = fn($k) => h($al($k, 300));
