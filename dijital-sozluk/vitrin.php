@@ -22,6 +22,9 @@ main{max-width:1280px;margin:auto;padding:16px}
 .kart:hover{transform:translateY(-6px) rotate(-1deg)}@keyframes gel{from{opacity:0;transform:translateY(30px)}}
 .kart h2{font:800 34px/1.1 A,serif;overflow-wrap:anywhere}.kart p{font:italic 400 19px/1.4 A,serif;margin:8px 0 18px;overflow-wrap:anywhere}
 .kart[hidden]{display:none}#suz{font:inherit;color:#F7F3E8;background:#102B4C;border:1px solid #ffffff33;border-radius:99px;padding:8px 14px;margin:4px;max-width:100%}
+#sayfa{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:14px 0 46px}#sayfa[hidden]{display:none}
+#sayfa button{min-width:42px;height:44px;padding:0 10px;border:1px solid #ffffff33;border-radius:14px;background:#102B4C;color:#F7F3E8;font:inherit;font-size:18px;cursor:pointer}#sayfa button:hover{border-color:#F2B134}
+#sayfa button[aria-current]{background:#F2B134;border-color:#F2B134;color:#081A30;font-weight:700}#sayfa button:disabled{opacity:.35;cursor:default}#duvar{scroll-margin-top:16px}
 .bos{text-align:center;padding:40px}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <?= yetkili() ?><header><h1><a href="vitrin.php" style="color:inherit;text-decoration:none">Dijital Mesleki Sözlük Dizini</a></h1><p><?= h(OKUL) ?> · Dilimizin Zenginlikleri</p><nav><?= alansecimi() ?><a href="index.php">Kelime ekle</a><a href="dizin.php">Dizin</a><a href="tv.php">TV ekranı</a><button onclick="document.documentElement.requestFullscreen()">Tam ekran</button></nav><?= bilgi() ?></header>
@@ -30,14 +33,21 @@ main{max-width:1280px;margin:auto;padding:16px}
 <p class="bos" id="yok" hidden>Bu alanda henüz kelime yok.</p>
 <section id="sahne"><i id="sh"></i><div id="ic"><div id="sk"></div><p id="sa"></p><div class="kim"><b id="sb"></b><div><span id="sn"></span><small id="ss"></small></div></div></div></section>
 <div id="duvar"><?php foreach ($v as $i=>$r) echo '<article class="kart" data-al="'.h(alanadi($r['al'])).'" style="--r:'.$renk[$i%6].';animation-delay:'.(min($i,16)*.07).'s"><h2>'.h($r['k']).'</h2><p>'.h($r['a']).'</p><div class="kim"><b>'.h(ilk($r['kim'])).'</b><div>'.h($r['kim']).'<small>'.h($r['s'].' · '.$r['al']).'</small></div></div></article>'; ?></div>
+<nav id="sayfa" aria-label="Sayfalar" hidden></nav>
 <script>
-const V=<?= json_encode($v, JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP) ?>,R=<?= json_encode($renk) ?>;
-const $=id=>document.getElementById(id);let i=0,F=V;
+const V=<?= json_encode($v, JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP) ?>,R=<?= json_encode($renk) ?>,ADET=16; // bir sayfadaki en fazla kelime
+const $=id=>document.getElementById(id);let i=0,F=V,S=Math.max(1,parseInt(location.hash.slice(2))||1);
 function goster(){if(!F.length)return;const r=F[i%F.length],h=r.k.charAt(0).toLocaleUpperCase("tr");$("sahne").style.setProperty("--r",R[i%R.length]);
 $("sk").textContent=r.k;$("sa").textContent=r.a;$("sh").textContent=h;$("sb").textContent=r.kim.charAt(0).toLocaleUpperCase("tr");$("sn").textContent=r.kim;$("ss").textContent=r.s+" · "+r.al}
+function sayfala(){const a=$("suz").value,K=[...document.querySelectorAll(".kart")].filter(k=>!a||k.dataset.al===a),n=Math.ceil(K.length/ADET);S=Math.min(S,Math.max(n,1));
+document.querySelectorAll(".kart").forEach(k=>k.hidden=true);K.slice((S-1)*ADET,S*ADET).forEach((k,j)=>{k.hidden=false;k.style.animationDelay=j*.05+"s"});
+const N=$("sayfa");N.hidden=n<2;N.textContent="";const d=(y,h,e)=>{const b=document.createElement("button");b.type="button";b.textContent=y;b.setAttribute("aria-label",e);b.disabled=h<1||h>n;if(y===h)b.toggleAttribute("aria-current",h===S);b.onclick=()=>{S=h;history.replaceState(null,"","#s"+S);sayfala();$("duvar").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})};N.append(b)};
+d("‹",S-1,"Önceki sayfa");let o=0;for(let x=1;x<=n;x++)if(x===1||x===n||Math.abs(x-S)<2||n<8){if(x-o>1)N.append("…");d(x,x,x+". sayfa");o=x}d("›",S+1,"Sonraki sayfa")}
+// Büyük kutu en uzun kelimeye göre sabitlenir; kelime değişince altındaki kartlar kaymaz
+function sabitle(){if(!F.length||$("sahne").hidden)return;const e=i;$("sahne").style.minHeight="";let m=0;for(i=0;i<F.length;i++){goster();m=Math.max(m,$("sahne").offsetHeight)}i=e;goster();$("sahne").style.minHeight=m+"px"}
 function suz(){const a=$("suz").value;F=a?V.filter(r=>r.al===a):V;i=0;goster();$("sahne").hidden=$("duvar").hidden=!F.length;$("yok").hidden=!!F.length;
-document.querySelectorAll(".kart").forEach(k=>k.hidden=!!a&&k.dataset.al!==a)}
-$("suz").onchange=suz;suz();setInterval(()=>{if(F.length<2)return;$("ic").classList.add("git");setTimeout(()=>{i++;goster();$("ic").classList.remove("git")},500)},7000);
+sayfala();sabitle()}
+$("suz").onchange=()=>{S=1;history.replaceState(null,"",location.pathname);suz()};suz();document.fonts.ready.then(sabitle);let G=innerWidth;addEventListener("resize",()=>{if(innerWidth!==G){G=innerWidth;sabitle()}});setInterval(()=>{if(F.length<2)return;$("ic").classList.add("git");setTimeout(()=>{i++;goster();$("ic").classList.remove("git")},500)},7000);
 </script>
 <?php } ?>
 </main><?= surum() ?></body></html>
