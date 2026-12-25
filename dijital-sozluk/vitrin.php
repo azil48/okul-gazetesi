@@ -41,6 +41,9 @@ main{padding:10px 16px}#sahne{min-height:0;padding:clamp(20px,4vw,44px)}#sk{font
 <script>
 const V=<?= json_encode($v, JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP) ?>,R=<?= json_encode($renk) ?>,ADET=16; // bir sayfadaki en fazla kelime
 const $=id=>document.getElementById(id);let i=0,F=V,S=Math.max(1,parseInt(location.hash.slice(2))||1);
+// Her açılışta slayt kaldığı yerin bir sonrasından başlar
+function bas(){if(!F.length)return 0;let s=null;try{s=localStorage.getItem('son')}catch(e){}return s===null?Math.floor(Math.random()*F.length):(+s+1||0)%F.length}
+function sakla(){try{if(F.length)localStorage.setItem('son',i%F.length)}catch(e){}}
 function goster(){if(!F.length)return;const r=F[i%F.length],h=r.k.charAt(0).toLocaleUpperCase("tr");$("sahne").style.setProperty("--r",R[i%R.length]);
 $("sk").textContent=r.k;$("sa").textContent=r.a;$("sh").textContent=h;$("sb").textContent=r.kim.charAt(0).toLocaleUpperCase("tr");$("sn").textContent=r.kim;$("ss").textContent=r.s+" · "+r.al}
 function sayfala(){const a=$("suz").value,K=[...document.querySelectorAll(".kart")].filter(k=>!a||k.dataset.al===a),n=Math.ceil(K.length/ADET);S=Math.min(S,Math.max(n,1));
@@ -52,8 +55,8 @@ function sabitle(){if(!F.length||$("sahne").hidden)return;const e=i;$("sahne").s
 // Okuma süresi anlamın uzunluğuna göre: en az 8, en çok 30 saniye
 const sure=r=>Math.min(30000,Math.max(8000,3000+(r?r.a.length:0)*90));
 let zaman,gecis;
-function kur(){clearTimeout(zaman);clearTimeout(gecis);$("ic").classList.remove("git");if(F.length<2)return;zaman=setTimeout(()=>{$("ic").classList.add("git");gecis=setTimeout(()=>{i++;goster();kur()},500)},sure(F[i%F.length]))}
-function suz(){const a=$("suz").value;F=a?V.filter(r=>r.al===a):V;i=0;goster();$("sahne").hidden=$("duvar").hidden=!F.length;$("yok").hidden=!!F.length;
+function kur(){sakla();clearTimeout(zaman);clearTimeout(gecis);$("ic").classList.remove("git");if(F.length<2)return;zaman=setTimeout(()=>{$("ic").classList.add("git");gecis=setTimeout(()=>{i++;goster();kur()},500)},sure(F[i%F.length]))}
+function suz(){const a=$("suz").value;F=a?V.filter(r=>r.al===a):V;i=bas();goster();$("sahne").hidden=$("duvar").hidden=!F.length;$("yok").hidden=!!F.length;
 sayfala();sabitle();kur()}
 $("suz").onchange=()=>{S=1;history.replaceState(null,"",location.pathname);suz()};suz();document.fonts.ready.then(sabitle);let G=innerWidth;addEventListener("resize",()=>{if(innerWidth!==G){G=innerWidth;sabitle()}});kur();
 </script>
