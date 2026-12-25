@@ -1,0 +1,53 @@
+<?php
+require __DIR__.'/ortak.php';
+session_start(['cookie_httponly'=>true,'cookie_samesite'=>'Strict']);
+$hazir = PAROLA !== 'DEGISTIRIN' && strlen(PAROLA) >= 8;
+$post = $_SERVER['REQUEST_METHOD'] === 'POST';
+if ($post && isset($_POST['parola'])) {
+  if ($hazir && hash_equals(PAROLA, (string)$_POST['parola'])) { session_regenerate_id(true); $_SESSION['giris']=bin2hex(random_bytes(16)); header('Location: yonetim.php'); exit; }
+  sleep(2);
+}
+$t = $_SESSION['giris'] ?? '';
+if ($t && $post && hash_equals($t, (string)($_POST['t'] ?? ''))) {
+  $id = (string)($_POST['id'] ?? ''); $is = $_POST['is'] ?? '';
+  degistir(function ($v) use ($id, $is) {
+    foreach ($v as $i => $r) if ($r['id'] === $id) {
+      if ($is === 'sil') unset($v[$i]);
+      else { $v[$i]['onay'] = $is !== 'gizle';
+        $k = mb_substr(trim((string)($_POST['kelime'] ?? '')),0,50); $a = mb_substr(trim((string)($_POST['anlam'] ?? '')),0,300);
+        if ($k !== '') $v[$i]['kelime'] = $k; if ($a !== '') $v[$i]['anlam'] = $a; }
+    }
+    return $v;
+  });
+  header('Location: yonetim.php'); exit;
+}
+if ($t && isset($_GET['indir'])) {
+  header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="sozluk.csv"');
+  $o = fopen('php://output','w'); fwrite($o, "\xEF\xBB\xBF");
+  fputcsv($o, ['Tarih','Ad','Soyad','Sınıf','Alan','Kelime','Anlamı','Onay'], ';', '"', '');
+  foreach (oku() as $r) fputcsv($o, array_map(fn($x) => preg_match('/^[=+\-@\t\r]/', $x) ? "'".$x : $x,
+    [$r['tarih'],$r['ad'],$r['soyad'],$r['sinif'],$r['alan'],$r['kelime'],$r['anlam'],$r['onay']?'EVET':'HAYIR']), ';', '"', '');
+  exit;
+}
+ust('Öğretmen Onayı');
+if (!$t) {
+  echo '<div class="kutu">'.($hazir ? '<form method="post"><input type="password" name="parola" placeholder="Parola" required><button>Giriş</button></form>' : 'Önce ayar.php dosyasında parolayı değiştirin.').'</div>';
+} else {
+  $l = oku(); usort($l, fn($a,$b) => $a['onay'] <=> $b['onay']);
+  echo '<div class="kutu"><a href="?indir=1">Tüm kayıtları Excel için indir</a></div>';
+  $sira = siralama($l);
+  if ($sira) {
+    echo '<div class="kutu"><h2>En çok kelime gönderenler</h2><small>Sınıf sınıf; aynı kelime bir kez sayılır. Önce onaylı sayısına göre sıralanır.</small>';
+    foreach ($sira as $sn => $ogr) {
+      echo '<details><summary style="padding:9px 0;font-weight:700">'.h($sn).' · '.count($ogr).' öğrenci</summary><ol>';
+      foreach ($ogr as $o) echo '<li>'.h($o['ad']).': <b>'.$o['onayli'].'</b> onaylı / '.$o['hepsi'].' gönderilen</li>';
+      echo '</ol></details>';
+    }
+    echo '</div>';
+  }
+  foreach ($l as $r) echo '<form method="post" class="kutu"><small>'.h($r['ad'].' '.$r['soyad'].' · '.$r['sinif'].' · '.$r['alan'].' · '.$r['tarih']).' · <b>'.($r['onay']?'Yayında':'Bekliyor').'</b></small>
+<input name="kelime" value="'.h($r['kelime']).'"><textarea name="anlam">'.h($r['anlam']).'</textarea><input type="hidden" name="id" value="'.h($r['id']).'"><input type="hidden" name="t" value="'.h($t).'">
+<button name="is" value="onay">Kaydet ve yayınla</button><button name="is" value="gizle" style="background:#24476E">Yayından kaldır</button><button name="is" value="sil" style="background:#A23B1E" onclick="return confirm(\'Silinsin mi?\')">Sil</button></form>';
+  if (!$l) echo '<div class="kutu">Henüz kayıt yok.</div>';
+}
+alt();
