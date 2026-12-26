@@ -1,6 +1,6 @@
 <?php
 require __DIR__.'/ayar.php';
-const SURUM = '4.2'; // sitede her güncellemede artırılır
+const SURUM = '4.3'; // sitede her güncellemede artırılır
 function surum() { return '<div style="position:fixed;right:10px;bottom:8px;font:700 13px system-ui,sans-serif;letter-spacing:.06em;color:#AEBBC9;background:#081A30cc;padding:3px 8px;border-radius:6px">Sürüm '.SURUM.'</div>'; }
 
 const BILGI = 'Bu projede yer alan terim anlamlı kelimeler, öğrencilerimiz tarafından “Dilimizin Zenginlikleri Dijital Sözlük Çalışması” faaliyeti kapsamında girilmiştir.';
@@ -87,10 +87,11 @@ h2{margin:0 0 4px;color:#0B6E75;font-size:21px}small{color:#4A5A70}.harf a{displ
 }
 function alt() { echo '</main>'.surum().'</body></html>'; }
 
-function sade($x) { return preg_replace('/[^\p{L}\p{N}]/u', '', mb_strtolower(strtr($x, ['I'=>'ı','İ'=>'i']), 'UTF-8')); }
+function sade($x) { return preg_replace('/[^\p{L}\p{N}]/u', '', mb_strtolower(strtr($x, ['I'=>'ı','İ'=>'i','Â'=>'a','â'=>'a','Î'=>'i','î'=>'i','Û'=>'u','û'=>'u']), 'UTF-8')); }
 // Aynı kavramın farklı yazılışları: "CPU" = "İşlemci (CPU)", "Database" = "Veritabanı"
 function anahtarlar($x) {
-  $es = [sade('Database')=>sade('Veritabanı'), sade('Transformatör')=>sade('Trafo'), sade('Kondansatör')=>sade('Kapasitör'), sade('Debugging')=>sade('Hata ayıklama')];
+  $es = [sade('Database')=>sade('Veritabanı'), sade('Transformatör')=>sade('Trafo'), sade('Kondansatör')=>sade('Kapasitör'), sade('Debugging')=>sade('Hata ayıklama'),
+    sade('Ransomware')=>sade('Fidye yazılımı'), sade('Firewall')=>sade('Güvenlik duvarı'), sade('Firmware')=>sade('Donanım yazılımı'), sade('Açık kaynak')=>sade('Açık kaynak kod')];
   preg_match_all('/\(([^)]*)\)/u', $x, $p);
   $l = [];
   foreach (array_merge([preg_replace('/\([^)]*\)/u', '', $x)], $p[1]) as $parca)
