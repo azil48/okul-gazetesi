@@ -1,7 +1,7 @@
 <?php
 require __DIR__.'/ortak.php';
 // Oyunları açılan alanlar. Yeterli kelime biriken alan buraya eklenir.
-const ACIK = ['Bilişim'=>'Bilişim Teknolojileri', 'Elektrik'=>'Elektrik-Elektronik'];
+const ACIK = ['Bilişim'=>'Bilişim Teknolojileri', 'Elektrik'=>'Elektrik-Elektronik', 'Metal'=>'Metal Teknolojileri', 'Mobilya'=>'Mobilya ve İç Mekân Tasarımı'];
 const EN_COK = ['kule'=>3000, 'devre'=>1500, 'yagmur'=>3000, 'resim'=>300, 'bulmaca'=>300, 'kosu'=>2000];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') { // sonuç gönderme: onay bekler
@@ -90,7 +90,7 @@ const kar=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const buyuk=s=>s.toLocaleUpperCase("tr");
 function hatirla(k,v){try{if(v===undefined)return localStorage.getItem(k)||"";localStorage.setItem(k,v)}catch(e){return""}}
-let alan="", nesil=0, K=[], mod=hatirla("oy-mod")=="kapsamli"?"kapsamli":"";
+let alan="", nesil=0, K=[], mod="",secim=hatirla("oy-mod");
 // Anlam içinde terim geçiyorsa gizlenir, uzun anlam kısaltılır.
 function ipucu(c,n=170){let t=c[1];c[0].split(/[\s()\/]+/).filter(w=>w.length>2).forEach(w=>{t=t.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"[\\p{L}]*","giu"),"•••")});
 return (t.length>n?t.slice(0,t.lastIndexOf(" ",n))+"…":t)+(c[2]?" (ek terim)":"")}
@@ -104,17 +104,18 @@ function deste(){let d=[];return()=>{if(!d.length){const g=new Set(gorulen());d=
 function ekran(html){m.innerHTML=html}
 function dugme(el,f){el&&(el.onclick=f)}
 function bas(){nesil++;document.body.dataset.alan=alan="";
-ekran(`<h1>Oyna-Öğren</h1><p><b>Oynayarak Öğreniyorum</b></p><p class="soluk">Bu oyunlardaki kelimeler, sözlük dizininde kendi alanınızda yer alan kelimelerden oluşur. Yeterli veri biriktiğinde henüz açılmayan alanlardan da oyunlar eklenecektir.</p><h2>Alanını seç</h2>
-<div class="iki">${["Bilişim","Elektrik","Metal","Mobilya"].map(a=>(V[a]||[]).length>=8?`<button class="ana" data-a="${a}" style="--r:${a=="Elektrik"?"#ffd34d":"#4dffa8"}">${a}<br><small>${V[a].length} terim</small></button>`:`<button disabled>${a}<br><small>yakında</small></button>`).join("")}</div>
+ekran(`<h1>Oyna-Öğren</h1><p><b>Oynayarak Öğreniyorum</b></p><p class="soluk">Bu oyunlardaki kelimeler, sözlük dizininde kendi alanınızda yer alan kelimelerden oluşur; Kapsamlı seçilirse alanın diğer terimleri de çıkar. Yeterli veri biriktiğinde henüz açılmayan alanlardan da oyunlar eklenecektir.</p><h2>Alanını seç</h2>
+<div class="iki">${["Bilişim","Elektrik","Metal","Mobilya"].map(a=>(V[a]||[]).length+(EK[a]||[]).length>=8?`<button class="ana" data-a="${a}" style="--r:${a=="Elektrik"?"#ffd34d":"#4dffa8"}">${a}<br><small>${(V[a]||[]).length+(EK[a]||[]).length} terim</small></button>`:`<button disabled>${a}<br><small>yakında</small></button>`).join("")}</div>
 <p><a href="dizin.php">Sözlük dizinine dön</a></p>`);
 m.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{alan=b.dataset.a;menu()})}
-function menu(){nesil++;document.body.dataset.alan=alan;const ekli=(EK[alan]||[]).length;if(!ekli)mod="";K=mod?V[alan].concat(EK[alan]):V[alan];
+function menu(){nesil++;document.body.dataset.alan=alan;const bizim=V[alan]||[],ekli=(EK[alan]||[]).length,acik=alan=="Bilişim"||alan=="Elektrik"||bizim.length>=40; // Metal ve Mobilya dizini 40 kelimede açılır
+mod=!ekli?"":!acik||secim=="kapsamli"?"kapsamli":"";K=mod?bizim.concat(EK[alan]):bizim;
 ekran(`<h1>Oyna-Öğren</h1><p class="soluk">${alan} atölyesi · ${K.length} terim</p>
-${ekli?`<div class="iki"><button data-m="" class="${mod?"":"sec"}">📘 Sözlüğümüz<br><small>${V[alan].length} terim</small></button><button data-m="kapsamli" class="${mod?"sec":""}">📚 Kapsamlı<br><small>+${ekli} ek terim</small></button></div>`:""}
+${ekli?`<div class="iki"><button data-m="" class="${mod?"":"sec"}" ${acik?"":"disabled"}>📘 Sözlüğümüz<br><small>${acik?bizim.length+" terim":"yakında"}</small></button><button data-m="kapsamli" class="${mod?"sec":""}">📚 Kapsamlı<br><small>${bizim.length+ekli} terim</small></button></div>`:""}
 ${Object.entries(OYUN).map(([k,a])=>`<button class="kart" data-o="${k}"><b>${a}</b><span>${ACIKLAMA[k]}</span></button>`).join("")}
 <button class="kart" data-o="duello"><b>Sınıf Düellosu</b><span>Akıllı tahtada iki takım aynı soruya karşılıklı cevap verir.</span></button>
 <button id="geri">← Alan değiştir</button>`);
-m.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>b.dataset.o=="duello"?duello():giris(b.dataset.o));dugme($("geri"),bas);m.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{mod=b.dataset.m;hatirla("oy-mod",mod);menu()})}
+m.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>b.dataset.o=="duello"?duello():giris(b.dataset.o));dugme($("geri"),bas);m.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{secim=b.dataset.m;hatirla("oy-mod",secim);menu()})}
 function tablo(o){const l=SIRA[alan+"|"+o+"|"+mod]||[];return l.length?`<h2>🏆 Sıralama${mod?" · Kapsamlı":""}</h2><ol>${l.map(r=>`<li>${esc(r[0])} <small>${esc(r[1])}</small> — <b>${r[2]}</b></li>`).join("")}</ol>`:`<p class="soluk">Sıralama henüz boş. İlk sen ol.</p>`}
 function giris(o){nesil++;
 ekran(`<h2>${OYUN[o]}</h2><p>${ACIKLAMA[o]}</p><input id="ad" maxlength="30" placeholder="Adın" value="${esc(hatirla("oy-ad"))}"><input id="soyad" maxlength="30" placeholder="Soyadın" value="${esc(hatirla("oy-soyad"))}">
