@@ -111,7 +111,7 @@ m.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{alan=b.dataset.a;menu()
 function menu(){nesil++;document.body.dataset.alan=alan;const bizim=V[alan]||[],ekli=(EK[alan]||[]).length,acik=alan=="Bilişim"||alan=="Elektrik"||bizim.length>=40; // Metal ve Mobilya dizini 40 kelimede açılır
 mod=!ekli?"":!acik||secim=="kapsamli"?"kapsamli":"";K=mod?bizim.concat(EK[alan]):bizim;
 ekran(`<h1>Oyna-Öğren</h1><p class="soluk">${alan} atölyesi · ${K.length} terim</p>
-${ekli?`<div class="iki"><button data-m="" class="${mod?"":"sec"}" ${acik?"":"disabled"}>📘 Sözlüğümüz<br><small>${acik?bizim.length+" terim":"yakında"}</small></button><button data-m="kapsamli" class="${mod?"sec":""}">📚 Kapsamlı<br><small>${bizim.length+ekli} terim</small></button></div>`:""}
+${ekli?`<div class="iki"><button data-m="" class="${mod?"":"sec"}" ${acik?"":"disabled"}>📘 Okulumuz Dizini<br><small>${acik?bizim.length+" terim":"yakında"}</small></button><button data-m="kapsamli" class="${mod?"sec":""}">📚 Kapsamlı<br><small>${bizim.length+ekli} terim</small></button></div>`:""}
 ${Object.entries(OYUN).map(([k,a])=>`<button class="kart" data-o="${k}"><b>${a}</b><span>${ACIKLAMA[k]}</span></button>`).join("")}
 <button class="kart" data-o="duello"><b>Sınıf Düellosu</b><span>Akıllı tahtada iki takım aynı soruya karşılıklı cevap verir.</span></button>
 <button id="geri">← Alan değiştir</button>`);
