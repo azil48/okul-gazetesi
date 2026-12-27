@@ -1,6 +1,6 @@
 <?php
 require __DIR__.'/ayar.php';
-const SURUM = '8.6'; // sitede her güncellemede artırılır
+const SURUM = '8.7'; // sitede her güncellemede artırılır
 function surum() { return yetkili().'<div style="position:fixed;right:10px;bottom:8px;font:700 13px system-ui,sans-serif;letter-spacing:.06em;color:#AEBBC9;background:#081A30cc;padding:3px 8px;border-radius:6px">Sürüm '.SURUM.'</div>'; }
 
 const BILGI = 'Bu projede yer alan terim anlamlı kelimeler, öğrencilerimiz tarafından “Dilimizin Zenginlikleri Dijital Sözlük Çalışması” faaliyeti kapsamında girilmiştir.';
@@ -84,7 +84,7 @@ const LOGO = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwU
 function serit() {
   $bu = basename($_SERVER['SCRIPT_NAME'] ?? '');
   $menu = '';
-  foreach (['index.php'=>'Kelime ekle','dizin.php'=>'Dizin','vitrin.php'=>'Vitrin','zirve.php'=>'Zirve','oyun.php'=>'Oyna-Öğren'] as $s => $ad) $menu .= '<a href="'.$s.'"'.($bu === $s ? ' aria-current="page"' : '').'>'.$ad.'</a>';
+  foreach (['index.php'=>'Kelime ekle','dizin.php'=>'Dizin','vitrin.php'=>'Vitrin','zirve.php'=>'Zirve','oyun.php'=>'Oyna-Öğren','tabu.php'=>'Tabu'] as $s => $ad) $menu .= '<a href="'.$s.'"'.($bu === $s ? ' aria-current="page"' : '').'>'.$ad.'</a>';
   return '<style>
 .serit{position:relative;box-sizing:border-box;width:100%;padding:12px 56px 12px;margin:0;background:#0B2038;border-bottom:2px solid #E8A93B;color:#F7F3E8;text-align:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 .serit a{text-decoration:none}.serit .marka{display:flex;flex-direction:column;align-items:center;margin:0 -48px;color:inherit}
