@@ -45,16 +45,30 @@ function deneme($basarili = false) {
 $ozetli = password_get_info(PAROLA)['algoName'] !== 'unknown';
 $hazir = $ozetli || (PAROLA !== 'DEGISTIRIN' && strlen(PAROLA) >= 8);
 if ($hazir && !$ozetli) parola_ozetle();
+// Beni hatırla: çerezde yalnız son kullanma tarihi ve imzası durur; parola değişince bütün hatırlamalar geçersiz olur.
+const HATIRLA = 'sozluk_hatirla';
+function imza($son) { return hash_hmac('sha256', 'hatirla|'.$son, PAROLA); }
+function hatirla_cerezi($deger, $son) {
+  setcookie(HATIRLA, $deger, ['expires'=>$son, 'path'=>rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\').'/', 'secure'=>!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off', 'httponly'=>true, 'samesite'=>'Strict']);
+}
+function hatirla() { $son = time() + 365*86400; hatirla_cerezi($son.'.'.imza($son), $son); }
+if (password_get_info(PAROLA)['algoName'] !== 'unknown' && is_string($c = $_COOKIE[HATIRLA] ?? null) && preg_match('/^(\d+)\.([0-9a-f]{64})$/', $c, $m) && $m[1] > time() && hash_equals(imza($m[1]), $m[2])) {
+  if (empty($_SESSION['giris'])) $_SESSION['giris'] = bin2hex(random_bytes(16));
+  if ($m[1] < time() + 364*86400) hatirla(); // kullanıldıkça süre yenilenir
+}
 $hata = '';
 $post = $_SERVER['REQUEST_METHOD'] === 'POST';
 if ($post && isset($_POST['parola'])) {
   $g = is_string($_POST['parola']) ? $_POST['parola'] : '';
   if (!$hazir) {}
   elseif (!deneme()) { http_response_code(429); $hata = 'Çok fazla yanlış deneme yapıldı. 15 dakika sonra yeniden deneyin.'; }
-  elseif ($ozetli ? password_verify($g, PAROLA) : hash_equals(PAROLA, $g)) { deneme(true); session_regenerate_id(true); $_SESSION['giris']=bin2hex(random_bytes(16)); header('Location: yonetim.php'); exit; }
+  elseif ($ozetli ? password_verify($g, PAROLA) : hash_equals(PAROLA, $g)) { deneme(true); session_regenerate_id(true); $_SESSION['giris']=bin2hex(random_bytes(16)); if (!empty($_POST['hatirla']) && $ozetli) hatirla(); header('Location: yonetim.php'); exit; }
   else { sleep(1); $hata = 'Parola yanlış.'; }
 }
 $t = $_SESSION['giris'] ?? '';
+if ($t && $post && hash_equals($t, (string)($_POST['t'] ?? '')) && isset($_POST['cikis'])) {
+  $_SESSION = []; session_destroy(); hatirla_cerezi('', 1); header('Location: yonetim.php'); exit;
+}
 if ($t && $post && hash_equals($t, (string)($_POST['t'] ?? ''))) {
   $id = (string)($_POST['id'] ?? ''); $is = $_POST['is'] ?? '';
   degistir(function ($v) use ($id, $is) {
@@ -80,10 +94,10 @@ if ($t && isset($_GET['indir'])) {
 }
 ust('Öğretmen Onayı');
 if (!$t) {
-  echo '<div class="kutu">'.($hata ? '<b>'.h($hata).'</b>' : '').($hazir ? '<form method="post"><input type="password" name="parola" placeholder="Parola" required><button>Giriş</button></form>' : 'Önce ayar.php dosyasında parolayı değiştirin.').'</div>';
+  echo '<div class="kutu">'.($hata ? '<b>'.h($hata).'</b>' : '').($hazir ? '<form method="post"><input type="password" name="parola" placeholder="Parola" required><label style="display:block;margin:8px 0"><input type="checkbox" name="hatirla" value="1" checked style="width:auto"> Beni hatırla</label><button>Giriş</button></form>' : 'Önce ayar.php dosyasında parolayı değiştirin.').'</div>';
 } else {
   $l = oku(); usort($l, fn($a,$b) => $a['onay'] <=> $b['onay']);
-  echo '<div class="kutu"><a href="?indir=1">Tüm kayıtları Excel için indir</a><br><a href="?tv=1">TV dosyasını indir</a><br><small>'.($ozetli ? '🔒 Parola korumalı saklanıyor.' : '⚠ Parola ayar.php içinde hâlâ düz yazı. Sayfayı yenileyin; yazı değişmezse dosyanın yazma iznini kontrol edin.').'</small></div>';
+  echo '<div class="kutu"><a href="?indir=1">Tüm kayıtları Excel için indir</a><br><a href="?tv=1">TV dosyasını indir</a><br><small>'.($ozetli ? '🔒 Parola korumalı saklanıyor.' : '⚠ Parola ayar.php içinde hâlâ düz yazı. Sayfayı yenileyin; yazı değişmezse dosyanın yazma iznini kontrol edin.').'</small><form method="post"><input type="hidden" name="t" value="'.h($t).'"><button name="cikis" value="1" style="background:#24476E">Çıkış yap</button></form></div>';
   $sira = siralama($l);
   if ($sira) {
     echo '<div class="kutu"><h2>En çok kelime gönderenler</h2><small>Sınıf sınıf; aynı kelime bir kez sayılır. Önce onaylı sayısına göre sıralanır.</small>';
