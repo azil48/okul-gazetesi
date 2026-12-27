@@ -59,6 +59,11 @@ html,body{background:#fff!important;margin:0!important;padding:0!important;min-h
 body>*:not(#baski){display:none!important}#baski{display:block!important;font-family:system-ui,Arial,sans-serif;color:#14233A}
 #baski section{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,91mm);height:273mm;break-after:page;overflow:hidden}
 #baski section:last-child{break-after:auto}
+#baski section.kural{display:block;height:auto;overflow:visible;font-size:11pt;line-height:1.4}
+#baski .kural header{font-size:11pt}#baski .kural header img{width:22mm;height:22mm}
+#baski .kural h3{font:700 18pt Georgia,serif;margin:4mm 0 2mm;text-align:center}
+#baski .kural h4{background:none;color:#0B6E75;font:700 12.5pt Georgia,serif;text-align:left;padding:0;margin:4mm 0 1mm}
+#baski .kural ol{margin:0;padding-left:6mm}#baski .kural p{font-size:11pt;border:0;text-align:left;margin:2mm 0;color:#14233A}
 #baski article{border:1px dashed #777;padding:2.5mm;text-align:center;overflow:hidden;box-sizing:border-box;display:flex;flex-direction:column;min-width:0}
 #baski header{display:flex;align-items:center;gap:1.5mm;text-align:left;font-size:6.5pt;line-height:1.2;border-bottom:1.5px solid #E8A93B;padding-bottom:1.5mm}
 #baski header img{width:11mm;height:11mm;border-radius:50%;flex:none}#baski header b{display:block}
@@ -144,6 +149,7 @@ function kurulum(uyari) {
     <p><b>Tek başına çalışmak isteyen:</b> Tabu takım oyunudur. Yalnızken kartın “Anlamı” bölümünden kelime öğrenebilir, bireysel yarışmak için <b>Oyna-Öğren</b> oyunlarını açabilirsiniz.</p></details></div>
   <div class="kutu"><h3>🖨️ Kartları yazdır</h3>
     <label>Kaç kart?<select id="adet"><option value="18">18 kart (2 sayfa)</option><option value="45" selected>45 kart (5 sayfa)</option><option value="90">90 kart (10 sayfa)</option><option value="0">Seçili kategorilerin tümü</option></select></label>
+    <label class="sec"><input type="checkbox" id="kurallisayfa" checked>Başa “Nasıl oynanır?” sayfası ekle</label>
     <label class="sec"><input type="checkbox" id="anlamli" checked>Kartta anlam da yazsın</label>
     <button type="button" class="ana" id="yazdir">Yazdır / PDF kaydet</button>
     <small>Yukarıda seçili kategorilerden rastgele kart basılır. A4’e 9 kart sığar; kesik çizgilerden kesin.</small></div>
@@ -183,6 +189,11 @@ function yazdir(kat, adet, anlamli) {
   if (!y) { y = document.createElement('div'); y.id = 'baski'; document.body.appendChild(y); }
   let html = '';
   for (let i = 0; i < l.length; i += 9) html += `<section>${l.slice(i, i + 9).map(c => `<article><header><img src="${AMBLEM}" alt=""><span><b>${esc(OKULADI)}</b>Dilimizin Zenginlikleri · TABU</span></header><small>${esc(c.k)}</small><h4>${esc(c.h)}</h4><ul>${c.y.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${anlamli ? `<p>${esc(c.a)}</p>` : ''}</article>`).join('')}</section>`;
+  const nasil = document.querySelector('.nasil details');
+  if (document.getElementById('kurallisayfa').checked && nasil) {
+    const govde = nasil.cloneNode(true); govde.querySelector('summary').remove();
+    html = `<section class="kural"><header><img src="${AMBLEM}" alt=""><span><b>${esc(OKULADI)}</b>Dilimizin Zenginlikleri · TABU</span></header><h3>Nasıl oynanır?</h3>${govde.innerHTML}</section>` + html;
+  }
   y.innerHTML = html;
   const resimler = [...y.querySelectorAll('img')];
   Promise.all(resimler.map(r => r.decode().catch(() => {}))).then(() => window.print());
