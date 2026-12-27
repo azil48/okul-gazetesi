@@ -15,7 +15,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $al('site', 10) === '') { // "site"
     $k = $al("k$i",50); $a = $al("a$i",300);
     if ($k !== '' && $a !== '') $yeni[] = ['id'=>bin2hex(random_bytes(6)),'tarih'=>date('d.m.Y H:i'),'ad'=>$ad,'soyad'=>$soyad,'sinif'=>$sinif,'alan'=>$alan,'kelime'=>$k,'anlam'=>$a,'onay'=>false];
   }
-  if ($ad===''||$soyad===''||!in_array($sinif, $siniflar, true)||!in_array($alan, $alanlar, true)||count($yeni)!==3) $mesaj = 'Lütfen bütün alanları doldurun.';
+  if (in_array($sinif, $siniflar, true) && $alan !== sinifalani($sinif)) $mesaj = $sinif.' sınıfının alanı '.sinifalani($sinif).'. Sınıfını doğru seç.';
+  elseif ($ad===''||$soyad===''||!in_array($sinif, $siniflar, true)||!in_array($alan, $alanlar, true)||count($yeni)!==3) $mesaj = 'Lütfen bütün alanları doldurun.';
   else {
     $tekrar = [];
     degistir(function ($v) use ($yeni, &$tekrar) { // kilit altında bakılır; aynı anda gönderilse de iki kez girmez
@@ -47,7 +48,7 @@ echo '<form method="post"><div class="kutu">
 <input name="ad" placeholder="Adın" required maxlength="40" value="'.$eski('ad').'">
 <input name="soyad" placeholder="Soyadın" required maxlength="40" value="'.$eski('soyad').'">
 <select name="sinif" required><option value="">Sınıfını seç</option>';
-foreach ($siniflar as $x) echo '<option'.($al('sinif',15)===$x?' selected':'').'>'.h($x).'</option>';
+foreach ($siniflar as $x) echo '<option data-alan="'.h(sinifalani($x)).'"'.($al('sinif',15)===$x?' selected':'').'>'.h($x).'</option>';
 echo '</select>
 <select name="alan" required><option value="">Alanını seç</option>';
 foreach ($alanlar as $a) echo '<option'.($al('alan',60)===$a?' selected':'').'>'.h($a).'</option>';
@@ -58,6 +59,14 @@ echo <<<'JS'
 <script>
 const sade = x => x.toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}]/gu, '');
 const kutular = [...document.querySelectorAll('input[name^=k]')];
+// Sınıf seçilince alan kendiliğinden gelir; başka alan seçilemez.
+const sinif = document.querySelector('select[name=sinif]'), alan = document.querySelector('select[name=alan]');
+const esle = () => {
+  const a = sinif.selectedOptions[0]?.dataset.alan || '';
+  [...alan.options].forEach(o => { o.disabled = o.hidden = !!a && o.value !== a; });
+  if (a) alan.value = a;
+};
+sinif.addEventListener('change', esle); esle();
 kutular.forEach(k => {
   const u = document.createElement('div');
   u.style.cssText = 'background:#FFE3A3;border-radius:8px;padding:8px;font-weight:700';

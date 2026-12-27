@@ -87,7 +87,7 @@ if ($t && $post && hash_equals($t, (string)($_POST['t'] ?? ''))) {
       if ($is === 'sil') unset($v[$i]);
       else { $v[$i]['onay'] = $is !== 'gizle';
         $k = mb_substr(trim((string)($_POST['kelime'] ?? '')),0,50); $a = mb_substr(trim((string)($_POST['anlam'] ?? '')),0,300);
-        $s = (string)($_POST['sinif'] ?? ''); if (preg_match('/^(9|10|11|12)-(AMP-[A-E]|ATP-A)$/', $s)) $v[$i]['sinif'] = $s;
+        $s = (string)($_POST['sinif'] ?? ''); if (preg_match('/^(9|10|11|12)-(AMP-[A-E]|ATP-A)$/', $s)) { $v[$i]['sinif'] = $s; $v[$i]['alan'] = sinifalani($s); }
         if ($k !== '') $v[$i]['kelime'] = $k; if ($a !== '') $v[$i]['anlam'] = $a; }
     }
     return $v;

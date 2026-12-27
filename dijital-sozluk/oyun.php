@@ -9,6 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') { // sonuç gönderme: onay bekler
   $al = fn($k) => is_string($_POST[$k] ?? null) ? trim(preg_replace('/\s+/u', ' ', $_POST[$k])) : '';
   $ad = mb_substr($al('ad'), 0, 30); $soyad = mb_substr($al('soyad'), 0, 30); $sinif = $al('sinif'); $oyun = $al('oyun'); $alan = $al('alan'); $puan = (int)$al('puan'); $mod = $al('mod') === 'kapsamli' ? 'kapsamli' : '';
   if (!preg_match('/^\p{L}[\p{L} .\'-]*$/u', $ad) || !preg_match('/^\p{L}[\p{L} .\'-]*$/u', $soyad) || !in_array($sinif, siniflar(), true)
+      || !isset(ACIK[$alan]) || sinifalani($sinif) !== ACIK[$alan]
       || !isset(OYUNLAR[$oyun]) || !isset(ACIK[$alan]) || $puan < 1 || $puan > EN_COK[$oyun]) { http_response_code(400); echo '{"ok":false}'; exit; }
   $yeni = ['id'=>bin2hex(random_bytes(8)), 'tarih'=>date('Y-m-d H:i'), 'ad'=>$ad, 'soyad'=>$soyad, 'sinif'=>$sinif, 'oyun'=>$oyun, 'alan'=>$alan, 'mod'=>$mod, 'puan'=>$puan, 'onay'=>false];
   $durum = 'bekliyor';
@@ -81,7 +82,7 @@ ol{padding-left:26px;line-height:1.8}
 @media print{body{background:#fff!important;color:#000}body *{color:#000!important}.yok{display:none!important}.izgara input{border:1px solid #000;color:transparent!important}}
 </style></head><body><main id="m"></main>
 <script>
-const V=<?= $json((object)$veri) ?>, SIRA=<?= $json((object)$sira) ?>, EK=<?= $json((object)$ek) ?>, OYUN=<?= $json(OYUNLAR) ?>, SINIF=<?= $json(siniflar()) ?>;
+const V=<?= $json((object)$veri) ?>, SIRA=<?= $json((object)$sira) ?>, EK=<?= $json((object)$ek) ?>, OYUN=<?= $json(OYUNLAR) ?>, SINIF=<?= $json(array_map(fn($a) => array_values(array_filter(siniflar(), fn($s) => sinifalani($s) === $a)), ACIK)) ?>;
 const ACIKLAMA={kule:"Anlamı oku, terimi bul, kuleni yükselt. 60 saniye.",devre:"Terimleri anlamlarına bağla, lambayı yak.",yagmur:"Düşen terimlerden doğrusunu yere değmeden yakala.",resim:"Her doğru cevap gizli resmin bir parçasını açar.",bulmaca:"Anlamlardan terimleri bul, kareleri doldur.",kosu:"Koş, engelden atla, doğru terimin kapısından geç. 12 kapıda okula ulaş."};
 const $=id=>document.getElementById(id), m=$("m");
 const kar=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
@@ -116,7 +117,7 @@ m.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>b.dataset.o=="duello"?du
 function tablo(o){const l=SIRA[alan+"|"+o+"|"+mod]||[];return l.length?`<h2>🏆 Sıralama${mod?" · Kapsamlı":""}</h2><ol>${l.map(r=>`<li>${esc(r[0])} <small>${esc(r[1])}</small> — <b>${r[2]}</b></li>`).join("")}</ol>`:`<p class="soluk">Sıralama henüz boş. İlk sen ol.</p>`}
 function giris(o){nesil++;
 ekran(`<h2>${OYUN[o]}</h2><p>${ACIKLAMA[o]}</p><input id="ad" maxlength="30" placeholder="Adın" value="${esc(hatirla("oy-ad"))}"><input id="soyad" maxlength="30" placeholder="Soyadın" value="${esc(hatirla("oy-soyad"))}">
-<select id="sinif"><option value="">Sınıfını seç</option>${SINIF.map(s=>`<option${hatirla("oy-sinif")==s?" selected":""}>${s}</option>`).join("")}</select>
+<select id="sinif"><option value="">Sınıfını seç</option>${(SINIF[alan]||[]).map(s=>`<option${hatirla("oy-sinif")==s?" selected":""}>${s}</option>`).join("")}</select>
 <p class="soluk" id="uyari">Sonucun öğretmen onayından sonra sıralamada görünür.</p><button class="ana" id="basla">BAŞLA</button><button id="geri">← Oyna-Öğren</button>${tablo(o)}`);
 dugme($("geri"),menu);dugme($("basla"),()=>{const k={ad:$("ad").value.trim(),soyad:$("soyad").value.trim(),sinif:$("sinif").value};
 if(!k.ad||!k.soyad||!k.sinif){$("uyari").textContent="Adını, soyadını yaz ve sınıfını seç.";return}

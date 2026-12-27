@@ -1,6 +1,6 @@
 <?php
 require __DIR__.'/ayar.php';
-const SURUM = '4.8'; // sitede her güncellemede artırılır
+const SURUM = '4.9'; // sitede her güncellemede artırılır
 function surum() { return '<div style="position:fixed;right:10px;bottom:8px;font:700 13px system-ui,sans-serif;letter-spacing:.06em;color:#AEBBC9;background:#081A30cc;padding:3px 8px;border-radius:6px">Sürüm '.SURUM.'</div>'; }
 
 const BILGI = 'Bu projede yer alan terim anlamlı kelimeler, öğrencilerimiz tarafından “Dilimizin Zenginlikleri Dijital Sözlük Çalışması” faaliyeti kapsamında girilmiştir.';
@@ -116,6 +116,8 @@ function karistir($l) {
   foreach ($l as $r) $g[alanadi($r['alan'] ?? '')][ogrenci($r)][] = $r;
   return yay(array_map('yay', $g));
 }
+// Her sınıfın tek alanı vardır: AMP-A Metal, B Mobilya, C ve D Elektrik-Elektronik, E Bilişim; ATP Elektrik-Elektronik.
+function sinifalani($sinif) { return ['AMP-A'=>'Metal Teknolojileri','AMP-B'=>'Mobilya ve İç Mekân Tasarımı','AMP-C'=>'Elektrik-Elektronik','AMP-D'=>'Elektrik-Elektronik','AMP-E'=>'Bilişim Teknolojileri','ATP-A'=>'Elektrik-Elektronik'][explode('-', $sinif, 2)[1] ?? ''] ?? ''; }
 function siniflar() { $l = []; foreach ([9,10,11,12] as $d) foreach (['AMP-A','AMP-B','AMP-C','AMP-D','AMP-E','ATP-A'] as $s) $l[] = "$d-$s"; return $l; }
 
 // Zirve: en çok kelime ekleyen kişiler ve sınıflar (bir kişide ya da sınıfta aynı kelime bir kez sayılır)
