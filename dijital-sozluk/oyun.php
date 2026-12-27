@@ -117,12 +117,12 @@ function tablo(o){const l=SIRA[alan+"|"+o+"|"+mod]||[];return l.length?`<h2>🏆
 function giris(o){nesil++;
 ekran(`<h2>${OYUN[o]}</h2><p>${ACIKLAMA[o]}</p><input id="ad" maxlength="30" placeholder="Adın" value="${esc(hatirla("oy-ad"))}"><input id="soyad" maxlength="30" placeholder="Soyadın" value="${esc(hatirla("oy-soyad"))}">
 <select id="sinif"><option value="">Sınıfını seç</option>${SINIF.map(s=>`<option${hatirla("oy-sinif")==s?" selected":""}>${s}</option>`).join("")}</select>
-<p class="soluk" id="uyari">Sonucun öğretmen onayından sonra sıralamada görünür.</p><button class="ana" id="basla">BAŞLA</button><button id="geri">← Oyunlar</button>${tablo(o)}`);
+<p class="soluk" id="uyari">Sonucun öğretmen onayından sonra sıralamada görünür.</p><button class="ana" id="basla">BAŞLA</button><button id="geri">← Oyna-Öğren</button>${tablo(o)}`);
 dugme($("geri"),menu);dugme($("basla"),()=>{const k={ad:$("ad").value.trim(),soyad:$("soyad").value.trim(),sinif:$("sinif").value};
 if(!k.ad||!k.soyad||!k.sinif){$("uyari").textContent="Adını, soyadını yaz ve sınıfını seç.";return}
 for(const x in k)hatirla("oy-"+x,k[x]);nesil++;({kule,devre,yagmur,resim,bulmaca,kosu})[o](p=>son(o,Math.round(p),k))})}
 function son(o,p,k){nesil++;
-ekran(`<h2>${OYUN[o]}</h2><h1>${p} puan</h1><p id="durum" class="soluk">${p?"Gönderiliyor…":""}</p><button class="ana" id="tekrar">TEKRAR OYNA</button><button id="geri">← Oyunlar</button>${tablo(o)}`);
+ekran(`<h2>${OYUN[o]}</h2><h1>${p} puan</h1><p id="durum" class="soluk">${p?"Gönderiliyor…":""}</p><button class="ana" id="tekrar">TEKRAR OYNA</button><button id="geri">← Oyna-Öğren</button>${tablo(o)}`);
 dugme($("tekrar"),()=>giris(o));dugme($("geri"),menu);if(!p)return;const d=$("durum");
 fetch("oyun.php",{method:"POST",body:new URLSearchParams({...k,oyun:o,alan,mod,puan:p})}).then(r=>r.json()).then(j=>{d.textContent=j.durum=="bekliyor"?"Sonucun öğretmene gönderildi. Onaylanınca sıralamada görünür.":j.durum=="dusuk"?"Daha yüksek bir sonucun zaten var.":"Sonuç şu an alınamıyor."}).catch(()=>d.textContent="Sonuç gönderilemedi.")}
 const cikis=()=>`<button id="cik" style="padding:6px 10px">✕</button>`;
