@@ -1,13 +1,13 @@
 <?php
 require __DIR__.'/ayar.php';
-const SURUM = '5.2'; // sitede her güncellemede artırılır
-function surum() { return '<div style="position:fixed;right:10px;bottom:8px;font:700 13px system-ui,sans-serif;letter-spacing:.06em;color:#AEBBC9;background:#081A30cc;padding:3px 8px;border-radius:6px">Sürüm '.SURUM.'</div>'; }
+const SURUM = '5.3'; // sitede her güncellemede artırılır
+function surum() { return yetkili().'<div style="position:fixed;right:10px;bottom:8px;font:700 13px system-ui,sans-serif;letter-spacing:.06em;color:#AEBBC9;background:#081A30cc;padding:3px 8px;border-radius:6px">Sürüm '.SURUM.'</div>'; }
 
 const BILGI = 'Bu projede yer alan terim anlamlı kelimeler, öğrencilerimiz tarafından “Dilimizin Zenginlikleri Dijital Sözlük Çalışması” faaliyeti kapsamında girilmiştir.';
 function bilgi() { return '<p style="margin:0 auto 12px;padding:0 16px;color:#C9D4E2;max-width:80ch;font:400 13px/1.4 system-ui,sans-serif;text-align:center;opacity:.75">'.h(BILGI).'</p>'; }
 
 // Köşedeki yetkili (yönetici) girişi simgesi
-function yetkili() { return '<a href="yonetim.php" title="Yetkili girişi" aria-label="Yetkili girişi" style="position:absolute;top:12px;right:12px;width:40px;height:40px;display:grid;place-items:center;border:1px solid #ffffff44;border-radius:50%;color:#E8A93B;z-index:5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></a>'; }
+function yetkili() { return '<a href="yonetim.php" class="yetki" title="Yetkili girişi" aria-label="Yetkili girişi" style="display:grid;place-items:center;width:40px;height:40px;margin:8px auto 34px;color:#8FA0B5"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></a>'; }
 
 // Alan adının ekranda görünen hali
 function alanadi($x) { return ['Metal'=>'Metal Teknolojileri','Mobilya'=>'Mobilya ve İç Mekân Tasarımı'][$x] ?? $x; }
@@ -94,7 +94,7 @@ function serit() {
 .serit .menu a{display:inline-block;margin:0;padding:7px 9px;border:1px solid #ffffff2e;border-radius:99px;font-size:13px;line-height:1.3;color:#F7F3E8;white-space:nowrap}
 .serit .menu a:hover{border-color:#F2B134}.serit .menu a[aria-current]{background:#F2B134;border-color:#F2B134;color:#0B2038;font-weight:700}
 .serit a:focus-visible{outline:2px solid #fff;outline-offset:2px}
-</style><div class="serit">'.yetkili().'<a class="marka" href="vitrin.php"><img src="'.LOGO.'" alt="Okul logosu"><span><b>Dijital Mesleki Sözlük Dizini</b><small>'.h(OKUL).'</small></span></a><nav class="menu" style="margin-top:12px" aria-label="Menü">'.$menu.'</nav></div>';
+</style><div class="serit"><a class="marka" href="vitrin.php"><img src="'.LOGO.'" alt="Okul logosu"><span><b>Dijital Mesleki Sözlük Dizini</b><small>'.h(OKUL).'</small></span></a><nav class="menu" style="margin-top:12px" aria-label="Menü">'.$menu.'</nav></div>';
 }
 
 function ust($baslik) {

@@ -59,7 +59,7 @@ button:disabled{opacity:.35}button.ana{background:var(--r);color:#08101c;border:
 button.sec{background:var(--r);color:#08101c;border-color:#fff}button.d{background:#1f9d55;border-color:#7dffb0}button.y{background:#b3362b;border-color:#ff9c91}
 .iki{display:grid;grid-template-columns:1fr 1fr;gap:8px}.iki button{min-height:56px;overflow-wrap:anywhere}
 .kart{display:block;width:100%;text-align:left;padding:14px}.kart b{display:block;font-size:19px;color:var(--r)}.kart span{font-weight:400;font-size:14px;opacity:.85}
-body:has(#m .ust) .serit{display:none}
+body:has(#m .ust) .serit,body:has(#m .ust) .yetki{display:none}
 .ust{display:flex;justify-content:space-between;align-items:center;font-weight:800}
 .soru{background:#ffffff14;border-radius:12px;padding:11px;line-height:1.4;min-height:80px;text-align:left}
 canvas{width:100%;border-radius:16px;background:#00000040;display:block}
