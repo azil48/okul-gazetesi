@@ -85,6 +85,10 @@ const gorulenYaz = () => sakla('tabu-gorulen', [...gorulen]);
 
 // Ayarlar (isimler saklanmaz: akıllı tahta ortak cihazdır)
 const A = Object.assign({ kisi: 6, takim: 2, sure: 60, pas: 3, bitis: 'puan', puan: 20, tur: 4, ceza: 1, kat: Object.keys(KART) }, sakla('tabu-ayar') || {});
+// sonradan eklenen kategoriler, eski ayarı kayıtlı cihazlarda da işaretli gelsin
+const eskiBilinen = A.bilinen || Object.keys(KART).slice(0, 6);
+A.kat = A.kat.concat(Object.keys(KART).filter(k => !eskiBilinen.includes(k)));
+A.bilinen = Object.keys(KART);
 A.kat = A.kat.filter(k => KART[k]); if (!A.kat.length) A.kat = Object.keys(KART);
 let isimler = [], O = null, saat = null, ses = null, kilit = null;
 
