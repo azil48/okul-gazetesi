@@ -3,7 +3,7 @@
 require __DIR__.'/ortak.php';
 $veri = [];
 foreach (require __DIR__.'/tabu-kartlar.php' as $kat => $metin)
-  foreach (preg_split('/\R/u', trim($metin)) as $satir) { [$h, $y, $a] = explode('|', $satir); $veri[$kat][] = [$h, explode(', ', $y), $a]; }
+  foreach (preg_split('/\R/u', trim($metin)) as $satir) { [$h, $y, $a, $z] = explode('|', $satir); $veri[$kat][] = [$h, explode(', ', $y), $a, (int)$z]; }
 ust('Tabu');
 ?>
 <style>
@@ -39,6 +39,7 @@ body.oyunda>.serit,body.oyunda>.yetki,body.oyunda>div{display:none!important}bod
 .sure{font:800 clamp(34px,7vw,72px)/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#F2B134;min-width:2.2ch;text-align:center}.sure.az{color:#ff8a7a}
 .cubuk{height:8px;border-radius:9px;background:#ffffff22;overflow:hidden}.cubuk i{display:block;height:100%;width:100%;background:#F2B134}
 .kart{position:relative;background:#F7F3E8;color:#14233A;border-radius:20px;border:3px solid #E8A93B;box-shadow:inset 0 0 0 5px #F7F3E8,inset 0 0 0 7px #0B6E75,0 14px 30px #0006;padding:14px 14px 12px;text-align:center}
+.kart .duzey{white-space:nowrap}
 .kart small{display:block;color:#0B6E75;font-weight:700;font-size:.75em;letter-spacing:.04em}
 .kart .hedef{font:700 clamp(28px,min(8vw,8vh),84px)/1.15 Georgia,Cambria,serif;margin:6px 0 8px;padding-bottom:8px;border-bottom:3px double #E8A93B;overflow-wrap:anywhere}
 .kart ul{list-style:none;margin:0;padding:0}.kart li{font-weight:700;color:#9B2C22;font-size:clamp(19px,min(5.5vw,4.4vh),44px);line-height:1.4;overflow-wrap:anywhere}
@@ -78,7 +79,10 @@ body>*:not(#baski){display:none!important}#baski{display:block!important;font-fa
 const KART = <?= json_encode($veri, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
 const RENK = ['#0B6E75','#8a2f5e','#9a5b0b','#3b4fa8'];
 const TAKIM = ['Nilüfer','Lale','Erguvan','Çınar'];
-const HEPSI = Object.entries(KART).flatMap(([k, l]) => l.map(c => ({ k, h: c[0], y: c[1], a: c[2] })));
+const HEPSI = Object.entries(KART).flatMap(([k, l]) => l.map(c => ({ k, h: c[0], y: c[1], a: c[2], z: c[3] })));
+const ZOR = { 1: 'Çok kolay', 2: 'Kolay', 3: 'Orta', 4: 'Zor', 5: 'Çok zor' };
+const yildiz = z => '★'.repeat(z) + '☆'.repeat(5 - z) + ' ' + ZOR[z];
+const havuzSec = (kat, zor) => HEPSI.filter(c => kat.includes(c.k) && zor.includes(c.z));
 const t = document.getElementById('t');
 const AMBLEM = <?= json_encode(LOGO) ?>;
 const OKULADI = <?= json_encode(OKUL, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
@@ -89,12 +93,13 @@ let gorulen = new Set(Array.isArray(sakla('tabu-gorulen')) ? sakla('tabu-gorulen
 const gorulenYaz = () => sakla('tabu-gorulen', [...gorulen]);
 
 // Ayarlar (isimler saklanmaz: akıllı tahta ortak cihazdır)
-const A = Object.assign({ kisi: 6, takim: 2, sure: 60, pas: 3, bitis: 'puan', puan: 20, tur: 4, ceza: 1, kat: Object.keys(KART) }, sakla('tabu-ayar') || {});
+const A = Object.assign({ kisi: 6, takim: 2, sure: 60, pas: 3, bitis: 'puan', puan: 20, tur: 4, ceza: 1, kat: Object.keys(KART), zor: [1,2,3,4,5] }, sakla('tabu-ayar') || {});
 // sonradan eklenen kategoriler, eski ayarı kayıtlı cihazlarda da işaretli gelsin
 const eskiBilinen = A.bilinen || Object.keys(KART).slice(0, 6);
 A.kat = A.kat.concat(Object.keys(KART).filter(k => !eskiBilinen.includes(k)));
 A.bilinen = Object.keys(KART);
 A.kat = A.kat.filter(k => KART[k]); if (!A.kat.length) A.kat = Object.keys(KART);
+A.zor = (Array.isArray(A.zor) ? A.zor : []).filter(z => ZOR[z]); if (!A.zor.length) A.zor = [1,2,3,4,5];
 let isimler = [], O = null, saat = null, ses = null, kilit = null;
 
 const suslu = '<svg class="susleme" aria-hidden="true"><defs><pattern id="cini" width="44" height="22" patternUnits="userSpaceOnUse"><path d="M22 2l9 9-9 9-9-9z" fill="none" stroke="#E8A93B" stroke-width="1.6"/><circle cx="22" cy="11" r="3" fill="#2EC4B6"/><path d="M0 11q6-8 13 0q-7 8-13 0M44 11q-6-8-13 0q7 8 13 0" fill="#B3362B"/></pattern></defs><rect width="100%" height="22" fill="url(#cini)"/></svg>';
@@ -122,12 +127,14 @@ function kurulum(uyari) {
       <label>Tabu cezası${sec('ceza', [[1,'−1 puan'],[0,'Ceza yok']])}</label></div>
   </div>
   <div class="kutu"><h3>Kategoriler</h3><div class="ikili" style="gap:0 14px">${Object.entries(KART).map(([k, l], i) => `<label class="sec"><input type="checkbox" name="kat" value="${esc(k)}"${A.kat.includes(k) ? ' checked' : ''}>${esc(k)} (${l.length})</label>`).join('')}</div></div>
+  <div class="kutu"><h3>Zorluk</h3><div class="ikili" style="gap:0 14px">${Object.entries(ZOR).map(([z, m]) => `<label class="sec"><input type="checkbox" name="zor" value="${z}"${A.zor.includes(+z) ? ' checked' : ''}><span>${'★'.repeat(z)} ${m} (<span data-zs="${z}">0</span>)</span></label>`).join('')}</div>
+    <div class="uyari" id="zoruyari" role="status" hidden></div></div>
   <button type="button" class="ana" id="basla">Takımları kur</button>
   <div class="kutu nasil"><details><summary>📖 Nasıl oynanır? (adım adım)</summary>
     <p>Amaç: Kartın üstündeki kelimeyi, altındaki <b>beş yasak kelimeyi kullanmadan</b> takımına anlatmak. En az 4 kişiyle, takım hâlinde oynanır.</p>
     <h4>📱 Tek telefonla (her oyuncu kendi sırasında telefonu eline alır)</h4>
     <ol><li>Kişi sayısını ve takım sayısını seçin. İsterseniz isimleri yazın.</li>
-    <li>Tur süresini, pas hakkını, oyunun nasıl biteceğini ve kategorileri seçin.</li>
+    <li>Tur süresini, pas hakkını, oyunun nasıl biteceğini, kategorileri ve <b>zorluk</b> düzeylerini (Çok kolaydan Çok zora; birden çok işaretlenebilir) seçin.</li>
     <li><b>Takımları kur</b> düğmesine, sonra <b>Oyuna başla</b> düğmesine basın.</li>
     <li>Ekranda adı çıkan oyuncu telefonu alır. Takım arkadaşları ekranı görmeyecek biçimde karşısına oturur.</li>
     <li>Rakip takımdan bir kişi anlatanın yanına geçer, kartı görüp yasakları denetler.</li>
@@ -135,7 +142,7 @@ function kurulum(uyari) {
     <li>Takım bilirse <b>Doğru</b>, yasak söz çıkarsa <b>Tabu</b>, geçmek için <b>Pas</b>.</li>
     <li>Süre bitince tur özetini birlikte kontrol edin, puanı kaydedin. Sıra öteki takıma geçer.</li></ol>
     <h4>🖥️ Akıllı tahtada (bütün sınıf)</h4>
-    <ol><li>Tahtada siteyi açıp <b>Tabu</b> düğmesine basın. Kişi sayısına sınıf mevcudunu yazın.</li>
+    <ol><li>Tahtada siteyi açıp <b>Tabu</b> düğmesine basın. Kişi sayısına sınıf mevcudunu yazın, sınıfa uygun <b>zorluk</b> düzeylerini işaretleyin.</li>
     <li>Takımları kurun; takımlar tahtada görünür, herkes kendi takımının yanına geçer.</li>
     <li>Sırası gelen <b>anlatan, yüzü tahtaya dönük</b> durur.</li>
     <li>Tahmin edecek takım arkadaşları <b>sırtını tahtaya döner</b>. Bu en önemli kuraldır.</li>
@@ -148,11 +155,11 @@ function kurulum(uyari) {
     <li>Anlatan, kelimeyi bilmiyorsa <b>Anlamı</b>na dokunup öğrenebilir ya da pas geçer.</li></ol>
     <p><b>Tek başına çalışmak isteyen:</b> Tabu takım oyunudur. Yalnızken kartın “Anlamı” bölümünden kelime öğrenebilir, bireysel yarışmak için <b>Oyna-Öğren</b> oyunlarını açabilirsiniz.</p></details></div>
   <div class="kutu"><h3>🖨️ Kartları yazdır</h3>
-    <label>Kaç kart?<select id="adet"><option value="18">18 kart (2 sayfa)</option><option value="45" selected>45 kart (5 sayfa)</option><option value="90">90 kart (10 sayfa)</option><option value="0">Seçili kategorilerin tümü</option></select></label>
+    <label>Kaç kart?<select id="adet"><option value="18">18 kart (2 sayfa)</option><option value="45" selected>45 kart (5 sayfa)</option><option value="90">90 kart (10 sayfa)</option><option value="0">Seçimdeki kartların tümü</option></select></label>
     <label class="sec"><input type="checkbox" id="kurallisayfa" checked>Başa “Nasıl oynanır?” sayfası ekle</label>
     <label class="sec"><input type="checkbox" id="anlamli" checked>Kartta anlam da yazsın</label>
     <button type="button" class="ana" id="yazdir">Yazdır / PDF kaydet</button>
-    <small>Yukarıda seçili kategorilerden rastgele kart basılır. A4’e 9 kart sığar; kesik çizgilerden kesin.</small></div>
+    <small>Yukarıda seçili kategori ve zorluk düzeylerinden rastgele kart basılır. A4’e 9 kart sığar; kesik çizgilerden kesin.</small></div>
   <button type="button" id="sifirla">Görülen kartları sıfırla (${gorulen.size})</button>`, false);
   const kisi = document.getElementById('kisi');
   const sayi = () => Math.min(60, Math.max(4, parseInt(kisi.value, 10) || 4));
@@ -168,27 +175,44 @@ function kurulum(uyari) {
   bagla('cok', () => { kisi.value = sayi() + 1; kisi.onchange(); });
   ['takim','sure','pas','bitis','puan','tur','ceza'].forEach(k => document.getElementById(k).onchange = e => { A[k] = k === 'bitis' ? e.target.value : +e.target.value; bitis(); });
   isimCiz(); bitis();
+  const secili = ad => [...t.querySelectorAll(`[name=${ad}]:checked`)].map(e => e.value);
+  const zorSay = () => {
+    const kat = secili('kat'), zor = secili('zor').map(Number);
+    t.querySelectorAll('[data-zs]').forEach(e => e.textContent = havuzSec(kat, [+e.dataset.zs]).length);
+    const n = havuzSec(kat, zor).length, u = document.getElementById('zoruyari');
+    u.hidden = n >= 20;
+    u.textContent = n ? `Bu seçimde yalnız ${n} kart var; kartlar çabuk tekrar eder.` : 'Bu seçimde hiç kart yok. Başka kategori ya da zorluk işaretleyin.';
+  };
+  t.querySelectorAll('[name=kat],[name=zor]').forEach(e => e.onchange = () => { A.kat = secili('kat'); A.zor = secili('zor').map(Number); sakla('tabu-ayar', A); zorSay(); });
+  zorSay();
   bagla('yazdir', () => {
-    const kat = [...t.querySelectorAll('[name=kat]:checked')].map(e => e.value);
+    const kat = secili('kat'), zor = secili('zor').map(Number);
     if (!kat.length) return alert('En az bir kategori seç.');
-    yazdir(kat, +document.getElementById('adet').value, document.getElementById('anlamli').checked);
+    if (!zor.length) return alert('En az bir zorluk düzeyi seç.');
+    const n = havuzSec(kat, zor).length;
+    if (!n) return alert('Bu kategori ve zorluk seçiminde hiç kart yok.');
+    if (n < 20) alert(`Bu seçimde yalnız ${n} kart var.`);
+    yazdir(kat, zor, +document.getElementById('adet').value, document.getElementById('anlamli').checked);
   });
   bagla('sifirla', () => { gorulen.clear(); gorulenYaz(); document.getElementById('sifirla').textContent = 'Görülen kartları sıfırla (0)'; });
   bagla('basla', () => {
     A.kisi = sayi(); A.kat = [...t.querySelectorAll('[name=kat]:checked')].map(e => e.value);
+    A.zor = secili('zor').map(Number);
     if (!A.kat.length) return kurulum('En az bir kategori seç.');
+    if (!A.zor.length) return kurulum('En az bir zorluk düzeyi seç.');
+    if (!havuzSec(A.kat, A.zor).length) return kurulum('Bu kategori ve zorluk seçiminde hiç kart yok.');
     if (A.kisi < A.takim * 2) return kurulum(`${A.takim} takım için en az ${A.takim * 2} kişi gerekir (her takımda bir anlatan, bir tahmin eden).`);
     sakla('tabu-ayar', A); takimKur();
   });
 }
 
-function yazdir(kat, adet, anlamli) {
-  let l = karistir(HEPSI.filter(c => kat.includes(c.k)));
+function yazdir(kat, zor, adet, anlamli) {
+  let l = karistir(havuzSec(kat, zor));
   if (adet) l = l.slice(0, adet);
   let y = document.getElementById('baski');
   if (!y) { y = document.createElement('div'); y.id = 'baski'; document.body.appendChild(y); }
   let html = '';
-  for (let i = 0; i < l.length; i += 9) html += `<section>${l.slice(i, i + 9).map(c => `<article><header><img src="${AMBLEM}" alt=""><span><b>${esc(OKULADI)}</b>Dilimizin Zenginlikleri · TABU</span></header><small>${esc(c.k)}</small><h4>${esc(c.h)}</h4><ul>${c.y.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${anlamli ? `<p>${esc(c.a)}</p>` : ''}</article>`).join('')}</section>`;
+  for (let i = 0; i < l.length; i += 9) html += `<section>${l.slice(i, i + 9).map(c => `<article><header><img src="${AMBLEM}" alt=""><span><b>${esc(OKULADI)}</b>Dilimizin Zenginlikleri · TABU</span></header><small>${esc(c.k)} · ${yildiz(c.z)}</small><h4>${esc(c.h)}</h4><ul>${c.y.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${anlamli ? `<p>${esc(c.a)}</p>` : ''}</article>`).join('')}</section>`;
   const nasil = document.querySelector('.nasil details');
   if (document.getElementById('kurallisayfa').checked && nasil) {
     const govde = nasil.cloneNode(true); govde.querySelector('summary').remove();
@@ -202,7 +226,8 @@ function yazdir(kat, adet, anlamli) {
 function takimKur() {
   const kisiler = karistir(Array.from({ length: A.kisi }, (_, i) => (isimler[i] || '').trim() || 'Oyuncu ' + (i + 1)));
   O = { takimlar: Array.from({ length: A.takim }, (_, i) => ({ ad: TAKIM[i], puan: 0, uye: kisiler.filter((_, j) => j % A.takim === i) })), tur: 0, deste: [], not: '' };
-  ciz(`<h2>Takımlar</h2>${suslu}<div class="takimlar">${O.takimlar.map((k, i) => `<div class="takim" style="--t:${RENK[i]}"><b>${k.ad} Takımı</b>${k.uye.map(esc).join('<br>')}</div>`).join('')}</div>
+  const n = havuzSec(A.kat, A.zor).length;
+  ciz(`<h2>Takımlar</h2>${suslu}${n < 20 ? `<div class="uyari" role="alert">Seçimde yalnız ${n} kart var; kartlar çabuk tekrar eder.</div>` : ''}<div class="takimlar">${O.takimlar.map((k, i) => `<div class="takim" style="--t:${RENK[i]}"><b>${k.ad} Takımı</b>${k.uye.map(esc).join('<br>')}</div>`).join('')}</div>
   <button type="button" class="ana" id="tamam">Oyuna başla</button><div class="iki"><button type="button" id="yeniden">🔀 Yeniden dağıt</button><button type="button" id="geri">← Ayarlar</button></div>`, false);
   bagla('tamam', devret); bagla('yeniden', takimKur); bagla('geri', () => kurulum());
 }
@@ -223,14 +248,14 @@ function devret() {
 
 function cek() {
   if (!O.deste.length) {
-    const havuz = HEPSI.filter(c => A.kat.includes(c.k));
+    const havuz = havuzSec(A.kat, A.zor);
     let kalan = havuz.filter(c => !gorulen.has(c.h));
     if (!kalan.length) { // hepsi görüldü: bu turda çıkanlar dışında yeniden karıştır
       const turda = new Set(O.log.map(x => x.c.h));
       havuz.forEach(c => { if (!turda.has(c.h)) gorulen.delete(c.h); });
       kalan = havuz.filter(c => !turda.has(c.h));
       if (!kalan.length) kalan = havuz; // tek turda bütün kartlar çıktıysa
-      O.not = 'Seçili kategorilerdeki bütün kartlar görüldü; kartlar yeniden karıştırıldı.';
+      O.not = 'Seçimdeki bütün kartlar görüldü; kartlar yeniden karıştırıldı.';
     }
     O.deste = karistir(kalan);
   }
@@ -269,7 +294,7 @@ function oyunEkrani(anlamAcik) {
   const { k, kim } = sira(), c = O.kart, pas = O.log.filter(x => x.s === 'p').length, kalanPas = A.pas < 0 ? -1 : A.pas - pas;
   ciz(`<div class="ustu"><span>${k.ad}<br>${esc(kim)}</span><div class="sure" id="sure" role="timer"></div><span>Bu tur: ${turPuani()}<br>Toplam: ${k.puan + turPuani()}</span></div>
   <div class="cubuk"><i id="cubuk"></i></div>
-  <div class="kart"><small>${esc(c.k)}</small><div class="hedef">${esc(c.h)}</div><ul aria-label="Yasak kelimeler">${c.y.map(y => `<li>${esc(y)}</li>`).join('')}</ul>
+  <div class="kart"><small>${esc(c.k)} · <span class="duzey">${yildiz(c.z)}</span></small><div class="hedef">${esc(c.h)}</div><ul aria-label="Yasak kelimeler">${c.y.map(y => `<li>${esc(y)}</li>`).join('')}</ul>
   <details${anlamAcik ? ' open' : ''}><summary>💡 Anlamı</summary><p>${esc(c.a)}</p></details></div>
   <div class="uc"><button type="button" class="y" data-s="y">✖<br>Tabu</button><button type="button" class="p" data-s="p"${kalanPas === 0 ? ' disabled' : ''}>↷ Pas<br>${kalanPas < 0 ? '∞' : kalanPas}</button><button type="button" class="d" data-s="d">✔<br>Doğru</button></div>
   <div class="iki"><button type="button" id="geri"${O.log.length ? '' : ' disabled'}>↩ Geri al</button><button type="button" id="dur">⏸ Duraklat</button></div>`, true);
