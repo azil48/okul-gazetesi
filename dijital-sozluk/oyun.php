@@ -104,7 +104,7 @@ function deste(){let d=[];return()=>{if(!d.length){const g=new Set(gorulen());d=
 function ekran(html){m.innerHTML=html}
 function dugme(el,f){el&&(el.onclick=f)}
 function bas(){nesil++;document.body.dataset.alan=alan="";
-ekran(`<h1>Oyna-Öğren</h1><p><b>Oynayarak Öğreniyorum</b></p><p class="soluk">Bu oyunlardaki kelimeler, sözlük dizininde kendi alanınızda yer alan kelimelerden oluşur; Kapsamlı seçilirse alanın diğer terimleri de çıkar. Yeterli veri biriktiğinde henüz açılmayan alanlardan da oyunlar eklenecektir.</p><h2>Alanını seç</h2>
+ekran(`<h1>Oyna-Öğren</h1><p><b>Oynayarak Öğreniyorum</b></p><p class="soluk">Oyunlarda kendi alanınızın kelimeleri çıkar. <b>Okulumuz Dizini</b>, öğrencilerimizin sözlüğe eklediği kelimelerden oluşur; <b>Kapsamlı</b> seçeneğinde alanın diğer terimleri de yer alır. Sözlüğe yeni kelime eklendikçe oyunlar da zenginleşir. Metal ve Mobilya’da Okulumuz Dizini, yeterli kelime birikince açılacaktır.</p><h2>Alanını seç</h2>
 <div class="iki">${["Bilişim","Elektrik","Metal","Mobilya"].map(a=>(V[a]||[]).length+(EK[a]||[]).length>=8?`<button class="ana" data-a="${a}" style="--r:${a=="Elektrik"?"#ffd34d":"#4dffa8"}">${a}<br><small>${(V[a]||[]).length+(EK[a]||[]).length} terim</small></button>`:`<button disabled>${a}<br><small>yakında</small></button>`).join("")}</div>
 <p><a href="dizin.php">Sözlük dizinine dön</a></p>`);
 m.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{alan=b.dataset.a;menu()})}
