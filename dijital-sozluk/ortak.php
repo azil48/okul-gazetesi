@@ -1,6 +1,6 @@
 <?php
 require __DIR__.'/ayar.php';
-const SURUM = '5.1'; // sitede her güncellemede artırılır
+const SURUM = '5.2'; // sitede her güncellemede artırılır
 function surum() { return '<div style="position:fixed;right:10px;bottom:8px;font:700 13px system-ui,sans-serif;letter-spacing:.06em;color:#AEBBC9;background:#081A30cc;padding:3px 8px;border-radius:6px">Sürüm '.SURUM.'</div>'; }
 
 const BILGI = 'Bu projede yer alan terim anlamlı kelimeler, öğrencilerimiz tarafından “Dilimizin Zenginlikleri Dijital Sözlük Çalışması” faaliyeti kapsamında girilmiştir.';
@@ -86,15 +86,15 @@ function serit() {
   $menu = '';
   foreach (['index.php'=>'Kelime ekle','dizin.php'=>'Dizin','vitrin.php'=>'Vitrin','zirve.php'=>'Zirve','oyun.php'=>'Oyna-Öğren'] as $s => $ad) $menu .= '<a href="'.$s.'"'.($bu === $s ? ' aria-current="page"' : '').'>'.$ad.'</a>';
   return '<style>
-.serit{position:relative;box-sizing:border-box;width:100%;padding:14px 56px 12px;margin:0;background:#0B2038;border-bottom:2px solid #E8A93B;color:#F7F3E8;text-align:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-.serit a{text-decoration:none}.serit .marka{display:inline-flex;align-items:center;gap:12px;text-align:left;color:inherit}
-.serit img{width:54px;height:54px;border-radius:50%;background:#fff;padding:2px;box-sizing:border-box;flex:none;border:2px solid #E8A93B}
-.serit .marka b{display:block;font:700 clamp(17px,4.6vw,28px)/1.15 Georgia,Cambria,serif;color:#F2B134}.serit .marka small{display:block;margin-top:3px;font-size:12.5px;line-height:1.3;color:#C9D4E2}
+.serit{position:relative;box-sizing:border-box;width:100%;padding:12px 56px 12px;margin:0;background:#0B2038;border-bottom:2px solid #E8A93B;color:#F7F3E8;text-align:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.serit a{text-decoration:none}.serit .marka{display:flex;flex-direction:column;align-items:center;margin:0 -48px;color:inherit}
+.serit img{width:78px;height:78px;border-radius:50%;background:#fff;padding:2px;box-sizing:border-box;flex:none;border:2px solid #E8A93B}
+.serit .marka b{display:block;margin-top:8px;font:700 clamp(18px,5vw,28px)/1.2 Georgia,Cambria,serif;color:#F2B134}.serit .marka small{display:block;margin-top:4px;font-size:clamp(12px,3.3vw,14px);line-height:1.3;color:#C9D4E2}
 .serit .menu{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:12px -52px 0;text-align:center}
 .serit .menu a{display:inline-block;margin:0;padding:7px 9px;border:1px solid #ffffff2e;border-radius:99px;font-size:13px;line-height:1.3;color:#F7F3E8;white-space:nowrap}
 .serit .menu a:hover{border-color:#F2B134}.serit .menu a[aria-current]{background:#F2B134;border-color:#F2B134;color:#0B2038;font-weight:700}
 .serit a:focus-visible{outline:2px solid #fff;outline-offset:2px}
-</style><div class="serit">'.yetkili().'<a class="marka" href="vitrin.php"><img src="'.LOGO.'" alt="Okul logosu"><span><b>Dijital Mesleki Sözlük Dizini</b><small>'.h(OKUL).' · Dilimizin Zenginlikleri</small></span></a><nav class="menu" style="margin-top:12px" aria-label="Menü">'.$menu.'</nav></div>';
+</style><div class="serit">'.yetkili().'<a class="marka" href="vitrin.php"><img src="'.LOGO.'" alt="Okul logosu"><span><b>Dijital Mesleki Sözlük Dizini</b><small>'.h(OKUL).'</small></span></a><nav class="menu" style="margin-top:12px" aria-label="Menü">'.$menu.'</nav></div>';
 }
 
 function ust($baslik) {
