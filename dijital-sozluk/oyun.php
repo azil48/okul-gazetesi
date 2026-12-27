@@ -60,7 +60,6 @@ button{cursor:pointer;font-weight:700;background:#ffffff1c;color:#fff;border:2px
 button:disabled{opacity:.35}button.ana{background:var(--r);color:#08101c;border:0;font-size:19px}
 button.sec{background:var(--r);color:#08101c;border-color:#fff}button.d{background:#1f9d55;border-color:#7dffb0}button.y{background:#b3362b;border-color:#ff9c91}
 .iki{display:grid;grid-template-columns:1fr 1fr;gap:8px}.iki button{min-height:56px;overflow-wrap:anywhere}
-.sayac div{background:#ffffff14;border:2px solid #ffffff30;border-radius:12px;padding:10px;text-align:center}.sayac b{display:block;font-size:30px;color:var(--r);line-height:1.1}.sayac span{font-size:13px;opacity:.85}
 .alanlar{grid-auto-rows:1fr}.alanlar button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;height:100%;overflow-wrap:normal}
 .alanlar svg{width:40px;height:40px;flex:none}.alanlar span{flex:1;display:flex;align-items:center;justify-content:center;line-height:1.2;font-size:15px}.alanlar small{font-size:13px}
 .kart{display:block;width:100%;text-align:left;padding:14px}.kart b{display:block;font-size:19px;color:var(--r)}.kart span{font-weight:400;font-size:14px;opacity:.85}
@@ -181,7 +180,7 @@ function deste(){let d=[];return()=>{if(!d.length){const g=new Set(gorulen());d=
 function ekran(html){m.innerHTML=html}
 function dugme(el,f){el&&(el.onclick=f)}
 function bas(){nesil++;document.body.dataset.alan=alan="";
-ekran(`<h1>Oyna-Öğren</h1><p><b>Oynayarak Öğreniyorum</b></p><div class="iki sayac">${[["toplam terim",x=>(V[x]||[]).length+(EK[x]||[]).length],["sözlüğümüzden",x=>(V[x]||[]).length]].map(([ad,f])=>`<div><b>${Object.keys(TEMA).reduce((n,x)=>n+f(x),0)}</b><span>${ad}</span></div>`).join("")}</div><p class="soluk">Oyunlarda kendi alanınızın kelimeleri çıkar. <b>Okulumuz Dizini</b>, öğrencilerimizin sözlüğe eklediği kelimelerden oluşur; <b>Kapsamlı</b> seçeneğinde alanın diğer terimleri de yer alır. Sözlüğe yeni kelime eklendikçe oyunlar da zenginleşir. Metal ve Mobilya’da Okulumuz Dizini, yeterli kelime birikince açılacaktır.</p><h2>Alanını seç</h2>
+ekran(`<h1>Oyna-Öğren</h1><p><b>Oynayarak Öğreniyorum</b></p><p class="soluk">Oyunlarda kendi alanınızın kelimeleri çıkar. <b>Okulumuz Dizini</b>, öğrencilerimizin sözlüğe eklediği kelimelerden oluşur; <b>Kapsamlı</b> seçeneğinde alanın diğer terimleri de yer alır. Sözlüğe yeni kelime eklendikçe oyunlar da zenginleşir. Metal ve Mobilya’da Okulumuz Dizini, yeterli kelime birikince açılacaktır.</p><h2>Alanını seç</h2>
 <div class="iki alanlar">${Object.keys(TEMA).map(a=>(V[a]||[]).length+(EK[a]||[]).length>=8?`<button class="ana" data-a="${a}" style="--r:${TEMA[a].r}">${ikon(a)}<span>${TEMA[a].tam}</span></button>`:`<button disabled>${ikon(a)}<span>${TEMA[a].tam}</span><small>yakında</small></button>`).join("")}</div>
 <p><a href="dizin.php">Sözlük dizinine dön</a></p>`);
 m.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{alan=b.dataset.a;menu()})}
