@@ -108,7 +108,7 @@ if ($t && isset($_GET['indir'])) {
     [$r['tarih'],$r['ad'],$r['soyad'],$r['sinif'],$r['alan'],$r['kelime'],$r['anlam'],$r['onay']?'EVET':'HAYIR']), ';', '"', '');
   exit;
 }
-ust('Öğretmen Onayı');
+ust($t ? 'Yönetim Paneli' : 'Öğretmen Onayı');
 if (!$t) {
   echo '<div class="kutu">'.($hata ? '<b>'.h($hata).'</b>' : '').($hazir ? '<form method="post"><input type="password" name="parola" placeholder="Parola" required><label style="display:block;margin:8px 0"><input type="checkbox" name="hatirla" value="1" checked style="width:auto"> Beni hatırla</label><button>Giriş</button></form>' : 'Önce ayar.php dosyasında parolayı değiştirin.').'</div>';
 } else {
@@ -130,9 +130,13 @@ if (!$t) {
   echo <<<'CSS'
 <style>
 .panel button{width:auto;margin:0;padding:10px 14px;font-size:15px}
-.ozet{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.ozet div{background:#F7F3E8;border-radius:12px;padding:10px 4px;text-align:center;font-size:12px}.ozet b{display:block;font-size:26px;line-height:1.1}
-.sekmeler{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#0E2A47;padding:6px 0;margin-bottom:8px}
-.panel .sekmeler button{padding:10px 2px;font-size:14px;background:#ffffff14;color:#fff}.panel .sekmeler button[aria-selected=true]{background:#E8A93B;color:#0E2A47}
+.ozet{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.ozet div{background:#F7F3E8;border-radius:12px;padding:10px 4px;text-align:center;font-size:12px}.ozet b{display:block;font-size:26px;line-height:1.1}
+.sekmeler{position:sticky;top:0;z-index:5;background:#0E2A47;padding:6px 0;margin-bottom:8px}
+.ana2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.alt2{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin-top:6px}.alt2[hidden]{display:none}
+.panel .ana2 button{font-size:18px;padding:13px 4px;background:#ffffff14;color:#fff}.panel .ana2 button[aria-selected=true]{background:#E8A93B;color:#0E2A47}
+.panel .alt2 button{font-size:13px;padding:8px 2px;background:none;color:#fff;border-bottom:3px solid transparent;border-radius:0}.panel .alt2 button[aria-selected=true]{border-bottom-color:#E8A93B;color:#F3C468}
+.rozet{display:inline-block;font-style:normal;font-size:12px;background:#A23B1E;color:#fff;border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:middle}
+.duzen summary.oyuncu{display:flex;justify-content:space-between;gap:8px;color:inherit;font-size:15px;padding:2px 0}
 .liste{list-style:none;margin:0;padding:0}.liste .kayit{display:flex;gap:10px;border-top:1px solid #d5cfc0;padding:10px 0}.kayit>div{flex:1;min-width:0;overflow-wrap:anywhere}.kayit p{margin:2px 0;font-size:14px;line-height:1.4}.kayit small{color:#55657a}
 .kayit .tik{flex:none;width:24px;height:24px;margin:0;text-align:center}.kayit span.tik{color:#1f8a4c;font-size:19px}
 .uyari{background:#FFE3A3;border-radius:8px;padding:6px;margin:4px 0;font-size:13px}
@@ -143,10 +147,13 @@ if (!$t) {
 .panel button:disabled{opacity:.4}
 </style>
 CSS;
-  echo '<div class="panel"><div class="ozet"><div><b>'.count($bek).'</b>bekleyen kelime</div><div><b>'.$yay.'</b>yayında</div><div><b>'.$skorBek.'</b>bekleyen oyun sonucu</div></div>
-<div class="sekmeler" role="tablist"><button data-s="bekleyen">Bekleyen</button><button data-s="kelime">Kelimeler</button><button data-s="oyun">Oyun</button><button data-s="ogrenci">Öğrenciler</button></div>';
+  $rozet = fn($n) => $n ? '<i class="rozet">'.$n.'</i>' : '';
+  $ozet = fn($x) => '<div class="ozet">'.implode('', array_map(fn($k, $v) => '<div><b>'.$v.'</b>'.$k.'</div>', array_keys($x), $x)).'</div>';
+  echo '<div class="panel"><div class="sekmeler"><div class="ana2" role="tablist"><button data-a="sozluk">📘 Sözlük'.$rozet(count($bek)).'</button><button data-a="oyun">🎮 Oyunlar'.$rozet($skorBek).'</button></div>
+<div class="alt2" data-g="sozluk" role="tablist"><button data-s="bekleyen">Onay bekleyen</button><button data-s="kelime">Kelimeler</button><button data-s="ogrenci">Öğrenciler</button></div>
+<div class="alt2" data-g="oyun" role="tablist"><button data-s="oyunbek">Onay bekleyen</button><button data-s="puan">Puanlar</button></div></div>';
 
-  echo '<section data-b="bekleyen"><div class="kutu">';
+  echo '<section data-b="bekleyen">'.$ozet(['onay bekleyen kelime'=>count($bek), 'yayındaki kelime'=>$yay]).'<div class="kutu">';
   if (!$bek) echo '<p style="text-align:center;margin:8px 0">✔ Onay bekleyen kelime yok.</p>';
   else {
     usort($bek, fn($a,$b) => strnatcmp($a['sinif'], $b['sinif']));
@@ -165,16 +172,42 @@ CSS;
   }
   echo '<div class="kutu" id="yok" hidden>Aramaya uyan kayıt yok.</div>'.($grup ? '' : '<div class="kutu">Henüz yayında kelime yok.</div>').'</section>';
 
-  echo '<section data-b="oyun"><div class="kutu">';
-  if (!$skor) echo '<p style="text-align:center;margin:8px 0">Henüz oyun sonucu yok.</p>';
+  $alanAd = ['Bilişim'=>'Bilişim Teknolojileri','Elektrik'=>'Elektrik-Elektronik','Metal'=>'Metal Teknolojileri','Mobilya'=>'Mobilya ve İç Mekân Tasarımı'];
+  $oyunAd = fn($r) => h(OYUNLAR[$r['oyun']] ?? $r['oyun']).(empty($r['mod']) ? '' : ' · kapsamlı');
+  $dugme = fn($r) => '<form method="post" class="islem" style="margin-top:6px">'.$tg.'<input type="hidden" name="skor" value="'.h($r['id']).'">'.($r['onay']?'':'<button name="is" value="onay">Sıralamaya al</button>').'<button name="is" value="sil" class="tehlike" onclick="return confirm(\'Bu sonuç silinsin mi?\')">Sil</button></form>';
+  $skorOnayli = array_values(array_filter($skor, fn($r) => $r['onay']));
+  $bekSkor = array_values(array_filter($skor, fn($r) => !$r['onay']));
+  usort($bekSkor, fn($a,$b) => [$a['alan'],$a['oyun'],-$a['puan']] <=> [$b['alan'],$b['oyun'],-$b['puan']]);
+  $oyuncu = []; // alan → öğrenci → onaylı sonuçları
+  foreach ($skorOnayli as $r) $oyuncu[$r['alan']][ogrenci($r)][] = $r;
+
+  echo '<section data-b="oyunbek">'.$ozet(['onay bekleyen sonuç'=>count($bekSkor), 'sıralamadaki sonuç'=>count($skorOnayli)]).'<div class="kutu">';
+  if (!$bekSkor) echo '<p style="text-align:center;margin:8px 0">✔ Onay bekleyen oyun sonucu yok.</p>';
   else {
-    usort($skor, fn($a,$b) => [$a['onay'],$a['oyun'],-$a['puan']] <=> [$b['onay'],$b['oyun'],-$b['puan']]);
-    $alanAd = ['Bilişim'=>'Bilişim Teknolojileri','Elektrik'=>'Elektrik-Elektronik','Metal'=>'Metal Teknolojileri','Mobilya'=>'Mobilya ve İç Mekân Tasarımı'];
     echo '<ul class="liste">';
-    foreach ($skor as $r) echo '<li class="kayit">'.($r['onay']?'<span class="tik">✔</span>':'<span class="tik">⏳</span>').'<div><b>'.h($r['ad'].' '.$r['soyad']).'</b> · '.(int)$r['puan'].' puan<br><small>'.h($r['sinif']).' · '.h(OYUNLAR[$r['oyun']] ?? $r['oyun']).' · '.h($alanAd[$r['alan']] ?? $r['alan']).(empty($r['mod']) ? '' : ' · kapsamlı').'</small><form method="post" class="islem" style="margin-top:6px">'.$tg.'<input type="hidden" name="skor" value="'.h($r['id']).'">'.($r['onay']?'':'<button name="is" value="onay">Sıralamaya al</button>').'<button name="is" value="sil" class="tehlike" onclick="return confirm(\'Bu sonuç silinsin mi?\')">Sil</button></form></div></li>';
+    foreach ($bekSkor as $r) echo '<li class="kayit"><span class="tik">⏳</span><div><b>'.h($r['ad'].' '.$r['soyad']).'</b> · '.(int)$r['puan'].' puan<br><small>'.h($r['sinif']).' · '.$oyunAd($r).' · '.h($alanAd[$r['alan']] ?? $r['alan']).'</small>'.$dugme($r).'</div></li>';
     echo '</ul>';
   }
   echo '</div></section>';
+
+  echo '<section data-b="puan">'.$ozet(['puan alan öğrenci'=>array_sum(array_map('count', $oyuncu)), 'onaylı sonuç'=>count($skorOnayli)]);
+  if (!$oyuncu) echo '<div class="kutu">Henüz onaylanmış puan yok.</div>';
+  else echo '<div class="kutu"><small>Alan alan toplam puan. Öğrenciye dokununca oyun oyun görünür.</small></div>';
+  foreach ($alanAd as $al => $tam) {
+    if (empty($oyuncu[$al])) continue;
+    $liste = $oyuncu[$al];
+    uasort($liste, fn($a,$b) => array_sum(array_column($b,'puan')) <=> array_sum(array_column($a,'puan')));
+    echo '<details class="kutu sinifkutu" data-k="p'.h($al).'"><summary>'.h($tam).'<span>'.count($liste).' öğrenci</span></summary><ul class="liste">';
+    $sn = 0;
+    foreach ($liste as $k => $sonuc) {
+      $r0 = $sonuc[0]; $sn++;
+      echo '<li class="kayit"><span class="tik">'.$sn.'</span><div><details class="duzen" data-k="p'.h($al.$k).'"><summary class="oyuncu"><span><b>'.h($r0['ad'].' '.$r0['soyad']).'</b> <small>'.h($r0['sinif']).'</small></span><b>'.array_sum(array_column($sonuc,'puan')).' puan</b></summary>';
+      foreach ($sonuc as $r) echo '<div style="padding:6px 0;border-top:1px dashed #d5cfc0">'.$oyunAd($r).': <b>'.(int)$r['puan'].'</b>'.$dugme($r).'</div>';
+      echo '</details></div></li>';
+    }
+    echo '</ul></details>';
+  }
+  echo '</section>';
 
   echo '<section data-b="ogrenci"><div class="kutu"><small>En çok kelime gönderenler. Aynı kelime bir kez sayılır.</small></div>';
   foreach (siralama($l) as $sn => $ogr) {
@@ -189,14 +222,17 @@ CSS;
 <script>
 (()=>{
 const oku=k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},yaz=(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}};
-const sekme=[...document.querySelectorAll('[data-s]')];
-const sec=s=>{sekme.forEach(b=>b.setAttribute('aria-selected',b.dataset.s===s));document.querySelectorAll('[data-b]').forEach(x=>x.hidden=x.dataset.b!==s);yaz('y-sekme',s)};
+const sekme=[...document.querySelectorAll('[data-s]')],ana=[...document.querySelectorAll('[data-a]')];
+const grup=s=>document.querySelector(`[data-s="${s}"]`).parentNode.dataset.g;
+const sec=s=>{const g=grup(s);sekme.forEach(b=>b.setAttribute('aria-selected',b.dataset.s===s));ana.forEach(b=>b.setAttribute('aria-selected',b.dataset.a===g));document.querySelectorAll('[data-g]').forEach(x=>x.hidden=x.dataset.g!==g);document.querySelectorAll('[data-b]').forEach(x=>x.hidden=x.dataset.b!==s);yaz('y-sekme',s);yaz('y-'+g,s)};
+// Ana bölüme dokununca o bölümde en son bakılan sayfa açılır.
+ana.forEach(b=>b.onclick=()=>{const g=b.dataset.a;sec(oku('y-'+g)||(g==='oyun'?(document.querySelector('[data-b=oyunbek] .kayit')?'oyunbek':'puan'):(document.querySelector('#toplu')?'bekleyen':'kelime')));scrollTo(0,0)});
 sekme.forEach(b=>b.onclick=()=>{sec(b.dataset.s);scrollTo(0,0)});
-// Kaydettikten sonra aynı sekmede, aynı açık sınıfta ve aynı yerde kalınır.
-sec(oku('y-sekme')||(document.querySelector('#toplu')?'bekleyen':'kelime'));
-const acik=(oku('y-acik')||'').split('|');document.querySelectorAll('details[data-k^=s],details[data-k^=o]').forEach(d=>d.open=acik.includes(d.dataset.k));
+// Kaydettikten sonra aynı sayfada, aynı açık sınıfta ve aynı yerde kalınır.
+const ilk=oku('y-sekme');sec(ilk&&document.querySelector(`[data-s="${ilk}"]`)?ilk:(document.querySelector('#toplu')?'bekleyen':'kelime'));
+const acik=(oku('y-acik')||'').split('|');document.querySelectorAll('details[data-k]').forEach(d=>d.open=acik.includes(d.dataset.k));
 const y=oku('y-yer');if(y!==null){yaz('y-yer','');if(y)requestAnimationFrame(()=>scrollTo(0,+y))}
-addEventListener('submit',e=>{if(e.defaultPrevented)return;yaz('y-yer',scrollY);yaz('y-acik',[...document.querySelectorAll('.sinifkutu[open]')].map(d=>d.dataset.k).join('|'))});
+addEventListener('submit',e=>{if(e.defaultPrevented)return;yaz('y-yer',scrollY);yaz('y-acik',[...document.querySelectorAll('details[data-k][open]')].map(d=>d.dataset.k).join('|'))});
 const h=document.getElementById('hepsi'),onay=document.getElementById('onayla'),kutu=[...document.querySelectorAll('input[name="sec[]"]')];
 const say=()=>{if(!onay)return;const n=kutu.filter(c=>c.checked).length;onay.disabled=!n;onay.textContent=n?n+' kelimeyi yayınla':'Seçilenleri yayınla';h.checked=n===kutu.length};
 if(h)h.onchange=()=>{kutu.forEach(c=>c.checked=h.checked);say()};kutu.forEach(c=>c.onchange=say);say();
