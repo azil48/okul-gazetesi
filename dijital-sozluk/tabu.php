@@ -147,7 +147,7 @@ function kurulum(uyari) {
     <label class="sec"><input type="radio" name="mod" value="paket"${A.mod === 'paket' ? ' checked' : ''}><span><b>Hazır paket:</b> düzeyleri işaretle</span></label>
     <label class="sec"><input type="radio" name="mod" value="sayi"${A.mod === 'sayi' ? ' checked' : ''}><span><b>Kendim belirleyeyim:</b> her düzeyden kaç kart</span></label>
     <div id="paket"><div class="ikili" style="gap:0 14px">${Object.entries(ZOR).map(([z, m]) => `<label class="sec"><input type="checkbox" name="zor" value="${z}"${A.zor.includes(+z) ? ' checked' : ''}><span>${'★'.repeat(z)} ${m} (<span data-zs="${z}">0</span>)</span></label>`).join('')}</div></div>
-    <div id="sayilar">${Object.entries(ZOR).map(([z, m]) => `<label class="adetsatir"><span>${'★'.repeat(z)} ${m} <small>(en çok <span data-ms="${z}">0</span>)</span></span><input type="number" min="0" inputmode="numeric" data-say="${z}" value="${A.sayi[z]}"></label>`).join('')}<p><b>Destede <span id="toplam">0</span> kart</b></p></div>
+    <div id="sayilar">${Object.entries(ZOR).map(([z, m]) => `<label class="adetsatir"><span>${'★'.repeat(z)} ${m} <small>(en çok <span data-ms="${z}">0</span>)</small></span><input type="number" min="0" inputmode="numeric" data-say="${z}" value="${A.sayi[z]}"></label>`).join('')}<p><b>Destede <span id="toplam">0</span> kart</b></p></div>
     <div class="uyari" id="zoruyari" role="status" hidden></div></div>
   <button type="button" class="ana" id="basla">Takımları kur</button>
   <div class="kutu nasil"><details><summary>📖 Nasıl oynanır? (adım adım)</summary>
