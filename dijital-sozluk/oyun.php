@@ -60,6 +60,9 @@ button{cursor:pointer;font-weight:700;background:#ffffff1c;color:#fff;border:2px
 button:disabled{opacity:.35}button.ana{background:var(--r);color:#08101c;border:0;font-size:19px}
 button.sec{background:var(--r);color:#08101c;border-color:#fff}button.d{background:#1f9d55;border-color:#7dffb0}button.y{background:#b3362b;border-color:#ff9c91}
 .iki{display:grid;grid-template-columns:1fr 1fr;gap:8px}.iki button{min-height:56px;overflow-wrap:anywhere}
+.sayac div{background:#ffffff14;border:2px solid #ffffff30;border-radius:12px;padding:10px;text-align:center}.sayac b{display:block;font-size:30px;color:var(--r);line-height:1.1}.sayac span{font-size:13px;opacity:.85}
+.alanlar{grid-auto-rows:1fr}.alanlar button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;height:100%;overflow-wrap:normal}
+.alanlar svg{width:40px;height:40px;flex:none}.alanlar span{flex:1;display:flex;align-items:center;justify-content:center;line-height:1.2;font-size:15px}.alanlar small{font-size:13px}
 .kart{display:block;width:100%;text-align:left;padding:14px}.kart b{display:block;font-size:19px;color:var(--r)}.kart span{font-weight:400;font-size:14px;opacity:.85}
 body:has(#m .ust) .serit,body:has(#m .ust) .yetki{display:none}
 .ust{display:flex;justify-content:space-between;align-items:center;font-weight:800}
@@ -117,6 +120,11 @@ const TEMA={
 const sanat=a=>`data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="300" height="300"><rect width="100" height="100" fill="#13233a"/>${TEMA[a].sanat}</svg>`)}`;
 const simge=a=>`<svg viewBox="0 0 100 100">${TEMA[a].sanat}</svg>`;
 const oyunAdi=o=>TEMA[alan].oyun[o];
+const ikon=a=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${{
+"Bilişim":`<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M9 8l-2 2 2 2M15 8l2 2-2 2"/>`,
+"Elektrik":`<path d="M13 2L5 13h6l-1 9 9-12h-6z"/>`,
+"Metal":`<circle cx="12" cy="12" r="3.2"/><path d="M10.3 2.5h3.4l.5 2.6 1.7.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.7 2.6.5v3.4l-2.6.5-.7 1.7 1.5 2.2-2.4 2.4-2.2-1.5-1.7.7-.5 2.6h-3.4l-.5-2.6-1.7-.7-2.2 1.5-2.4-2.4 1.5-2.2-.7-1.7-2.6-.5v-3.4l2.6-.5.7-1.7-1.5-2.2 2.4-2.4 2.2 1.5 1.7-.7z"/>`,
+"Mobilya":`<path d="M7 3v18M7 13h11v8M7 3h2v10M7 7h2"/>`}[a]}</svg>`;
 
 // Kule bloğu ve arka planı
 function arka(g,W,H,t,adet){
@@ -173,8 +181,8 @@ function deste(){let d=[];return()=>{if(!d.length){const g=new Set(gorulen());d=
 function ekran(html){m.innerHTML=html}
 function dugme(el,f){el&&(el.onclick=f)}
 function bas(){nesil++;document.body.dataset.alan=alan="";
-ekran(`<h1>Oyna-Öğren</h1><p><b>Oynayarak Öğreniyorum</b></p><p>Toplam <b>${Object.keys(TEMA).reduce((n,a)=>n+(V[a]||[]).length+(EK[a]||[]).length,0)}</b> terim · sözlüğümüzden ${Object.keys(TEMA).reduce((n,a)=>n+(V[a]||[]).length,0)}</p><p class="soluk">Oyunlarda kendi alanınızın kelimeleri çıkar. <b>Okulumuz Dizini</b>, öğrencilerimizin sözlüğe eklediği kelimelerden oluşur; <b>Kapsamlı</b> seçeneğinde alanın diğer terimleri de yer alır. Sözlüğe yeni kelime eklendikçe oyunlar da zenginleşir. Metal ve Mobilya’da Okulumuz Dizini, yeterli kelime birikince açılacaktır.</p><h2>Alanını seç</h2>
-<div class="iki">${Object.keys(TEMA).map(a=>(V[a]||[]).length+(EK[a]||[]).length>=8?`<button class="ana" data-a="${a}" style="--r:${TEMA[a].r}">${TEMA[a].tam}<br><small>${(V[a]||[]).length+(EK[a]||[]).length} terim</small></button>`:`<button disabled>${TEMA[a].tam}<br><small>yakında</small></button>`).join("")}</div>
+ekran(`<h1>Oyna-Öğren</h1><p><b>Oynayarak Öğreniyorum</b></p><div class="iki sayac">${[["toplam terim",x=>(V[x]||[]).length+(EK[x]||[]).length],["sözlüğümüzden",x=>(V[x]||[]).length]].map(([ad,f])=>`<div><b>${Object.keys(TEMA).reduce((n,x)=>n+f(x),0)}</b><span>${ad}</span></div>`).join("")}</div><p class="soluk">Oyunlarda kendi alanınızın kelimeleri çıkar. <b>Okulumuz Dizini</b>, öğrencilerimizin sözlüğe eklediği kelimelerden oluşur; <b>Kapsamlı</b> seçeneğinde alanın diğer terimleri de yer alır. Sözlüğe yeni kelime eklendikçe oyunlar da zenginleşir. Metal ve Mobilya’da Okulumuz Dizini, yeterli kelime birikince açılacaktır.</p><h2>Alanını seç</h2>
+<div class="iki alanlar">${Object.keys(TEMA).map(a=>(V[a]||[]).length+(EK[a]||[]).length>=8?`<button class="ana" data-a="${a}" style="--r:${TEMA[a].r}">${ikon(a)}<span>${TEMA[a].tam}</span><small>${(V[a]||[]).length+(EK[a]||[]).length} terim</small></button>`:`<button disabled>${ikon(a)}<span>${TEMA[a].tam}</span><small>yakında</small></button>`).join("")}</div>
 <p><a href="dizin.php">Sözlük dizinine dön</a></p>`);
 m.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{alan=b.dataset.a;menu()})}
 function menu(){nesil++;document.body.dataset.alan=alan;const bizim=V[alan]||[],ekli=(EK[alan]||[]).length,acik=alan=="Bilişim"||alan=="Elektrik"||bizim.length>=40; // Metal ve Mobilya dizini 40 kelimede açılır
