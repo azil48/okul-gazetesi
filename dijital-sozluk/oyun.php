@@ -4,6 +4,18 @@ require __DIR__.'/ortak.php';
 const ACIK = ['Bilişim'=>'Bilişim Teknolojileri', 'Elektrik'=>'Elektrik-Elektronik', 'Metal'=>'Metal Teknolojileri', 'Mobilya'=>'Mobilya ve İç Mekân Tasarımı'];
 const EN_COK = ['kule'=>3000, 'devre'=>1500, 'yagmur'=>3000, 'resim'=>300, 'bulmaca'=>300, 'kosu'=>2000];
 
+const SAYAC = __DIR__.'/veri/sayac.php'; // oyunların kaç kez başlatıldığı (alan|oyun); ad ya da sınıf tutulmaz
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_string($_POST['basladi'] ?? null)) { // oynanma sayısı
+  $alan = is_string($_POST['alan'] ?? null) ? $_POST['alan'] : ''; $oyun = $_POST['basladi'];
+  if (!isset(ACIK[$alan]) || (!isset(OYUNLAR[$oyun]) && $oyun !== 'duello')) { http_response_code(400); exit; }
+  degistir(function ($v) use ($alan, $oyun) {
+    foreach ($v as $i => $r) if ($r['k'] === $alan.'|'.$oyun) { $v[$i]['n']++; return $v; }
+    $v[] = ['k'=>$alan.'|'.$oyun, 'n'=>1]; return $v;
+  }, SAYAC);
+  exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') { // sonuç gönderme: onay bekler
   header('Content-Type: application/json; charset=utf-8');
   $al = fn($k) => is_string($_POST[$k] ?? null) ? trim(preg_replace('/\s+/u', ' ', $_POST[$k])) : '';
@@ -40,6 +52,7 @@ $sira = [];
 $skor = array_filter(oku(SKOR), fn($r) => $r['onay']);
 usort($skor, fn($a,$b) => $b['puan'] <=> $a['puan']);
 foreach ($skor as $r) { $k = $r['alan'].'|'.$r['oyun'].'|'.($r['mod'] ?? ''); if (count($sira[$k] ?? []) < 10) $sira[$k][] = [$r['ad'].' '.mb_substr($r['soyad'], 0, 1).'.', $r['sinif'], (int)$r['puan']]; }
+$sayac = array_column(oku(SAYAC), 'n', 'k');
 $json = fn($x) => json_encode($x, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE);
 header('Cache-Control: no-store');
 ?><!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -62,7 +75,7 @@ button.sec{background:var(--r);color:#08101c;border-color:#fff}button.d{backgrou
 .iki{display:grid;grid-template-columns:1fr 1fr;gap:8px}.iki button{min-height:56px;overflow-wrap:anywhere}
 .alanlar{grid-auto-rows:1fr}.alanlar button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;height:100%;overflow-wrap:normal}
 .alanlar svg{width:40px;height:40px;flex:none}.alanlar span{flex:1;display:flex;align-items:center;justify-content:center;line-height:1.2;font-size:15px}.alanlar small{font-size:13px}
-.kart{display:block;width:100%;text-align:left;padding:14px}.kart b{display:block;font-size:19px;color:var(--r)}.kart span{font-weight:400;font-size:14px;opacity:.85}
+.kart{display:block;width:100%;text-align:left;padding:14px}.kart b{display:block;font-size:19px;color:var(--r)}.kart span{font-weight:400;font-size:14px;opacity:.85}.kart em{float:right;font-style:normal;font-size:12px;font-weight:700;background:#ffffff1f;border-radius:99px;padding:3px 9px;margin:0 0 4px 8px;white-space:nowrap}
 body:has(#m .ust) .serit,body:has(#m .ust) .yetki{display:none}
 .ust{display:flex;justify-content:space-between;align-items:center;font-weight:800}
 .soru{background:#ffffff14;border-radius:12px;padding:11px;line-height:1.4;min-height:80px;text-align:left}
@@ -96,7 +109,7 @@ body[data-alan=Mobilya] .gok button{background:repeating-linear-gradient(#0000 0
 @media print{body{background:#fff!important;color:#000}body *{color:#000!important}.yok{display:none!important}.izgara input{border:1px solid #000;color:transparent!important}}
 </style></head><body><?= serit() ?><main id="m"></main>
 <script>
-const V=<?= $json((object)$veri) ?>, SIRA=<?= $json((object)$sira) ?>, EK=<?= $json((object)$ek) ?>, OYUN=<?= $json(OYUNLAR) ?>, SINIF=<?= $json(array_map(fn($a) => array_values(array_filter(siniflar(), fn($s) => sinifalani($s) === $a)), ACIK)) ?>;
+const V=<?= $json((object)$veri) ?>, SIRA=<?= $json((object)$sira) ?>, SAYAC=<?= $json((object)$sayac) ?>, EK=<?= $json((object)$ek) ?>, OYUN=<?= $json(OYUNLAR) ?>, SINIF=<?= $json(array_map(fn($a) => array_values(array_filter(siniflar(), fn($s) => sinifalani($s) === $a)), ACIK)) ?>;
 const $=id=>document.getElementById(id), m=$("m");
 // Her alanın kendi atölyesi: ad, renk, oyun adları ve görselleri.
 const TEMA={
@@ -179,6 +192,9 @@ function isaretle(t){let g=gorulen().filter(x=>x!==t);g.push(t);if(g.length>=K.l
 function deste(){let d=[];return()=>{if(!d.length){const g=new Set(gorulen());d=kar(K.filter(c=>g.has(c[0]))).concat(kar(K.filter(c=>!g.has(c[0]))))}const c=d.pop();isaretle(c[0]);return c}}
 function ekran(html){m.innerHTML=html}
 function dugme(el,f){el&&(el.onclick=f)}
+// Her oyun başlatılışı sayılır; en çok oynanan üstte durur.
+const oynanma=o=>SAYAC[alan+"|"+o]||0;
+function say(o){SAYAC[alan+"|"+o]=oynanma(o)+1;fetch("oyun.php",{method:"POST",body:new URLSearchParams({basladi:o,alan}),keepalive:true}).catch(()=>{})}
 function bas(){nesil++;document.body.dataset.alan=alan="";
 ekran(`<h1>Oyna-Öğren</h1><p><b>Oynayarak Öğreniyorum</b></p><p class="soluk">Oyunlarda kendi alanınızın kelimeleri çıkar. <b>Okulumuz Dizini</b>, öğrencilerimizin sözlüğe eklediği kelimelerden oluşur; <b>Kapsamlı</b> seçeneğinde alanın diğer terimleri de yer alır. Sözlüğe yeni kelime eklendikçe oyunlar da zenginleşir. Metal ve Mobilya’da Okulumuz Dizini, alan öğrencilerinin eklediği kelime sayısı 50’yi geçince açılacaktır.</p><h2>Alanını seç</h2>
 <div class="iki alanlar">${Object.keys(TEMA).map(a=>(V[a]||[]).length+(EK[a]||[]).length>=8?`<button class="ana" data-a="${a}" style="--r:${TEMA[a].r}">${ikon(a)}<span>${TEMA[a].tam}</span></button>`:`<button disabled>${ikon(a)}<span>${TEMA[a].tam}</span><small>yakında</small></button>`).join("")}</div>
@@ -189,10 +205,9 @@ mod=!ekli?"":!acik||secim=="kapsamli"?"kapsamli":"";K=mod?bizim.concat(EK[alan])
 ekran(`<h1>Oyna-Öğren</h1><p class="soluk">${TEMA[alan].tam} Alanı · ${K.length} terim</p>
 ${acik?"":`<p class="soru" style="min-height:0;text-align:center">Bu alandaki öğrencilerimiz dizinimize henüz yeterli sayıda kelime eklemediği için okul dizini açık değildir.</p>`}
 ${ekli?`<div class="iki"><button data-m="" class="${mod?"":"sec"}" ${acik?"":"disabled"}>📘 Okulumuz Dizini<br><small>${acik?bizim.length+" terim":"yakında"}</small></button><button data-m="kapsamli" class="${mod?"sec":""}">📚 Kapsamlı<br><small>${bizim.length+ekli} terim</small></button></div>`:""}
-${Object.keys(OYUN).map(k=>`<button class="kart" data-o="${k}"><b>${oyunAdi(k)}</b><span>${TEMA[alan].acik[k]}</span></button>`).join("")}
-<button class="kart" data-o="duello"><b>Sınıf Düellosu</b><span>Akıllı tahtada iki takım aynı soruya karşılıklı cevap verir.</span></button>
+${[...Object.keys(OYUN),"duello"].sort((a,b)=>oynanma(b)-oynanma(a)).map(k=>`<button class="kart" data-o="${k}"><em>▶ ${oynanma(k)} kez oynandı</em><b>${k=="duello"?"Sınıf Düellosu":oyunAdi(k)}</b><span>${k=="duello"?"Akıllı tahtada iki takım aynı soruya karşılıklı cevap verir.":TEMA[alan].acik[k]}</span></button>`).join("")}
 <button id="geri">← Alan değiştir</button>`);
-m.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>b.dataset.o=="duello"?duello():giris(b.dataset.o));dugme($("geri"),bas);m.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{secim=b.dataset.m;hatirla("oy-mod",secim);menu()})}
+m.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>b.dataset.o=="duello"?(say("duello"),duello()):giris(b.dataset.o));dugme($("geri"),bas);m.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{secim=b.dataset.m;hatirla("oy-mod",secim);menu()})}
 function tablo(o){const l=SIRA[alan+"|"+o+"|"+mod]||[];return l.length?`<h2>🏆 Sıralama${mod?" · Kapsamlı":""}</h2><ol>${l.map(r=>`<li>${esc(r[0])} <small>${esc(r[1])}</small> — <b>${r[2]}</b></li>`).join("")}</ol>`:`<p class="soluk">Sıralama henüz boş. İlk sen ol.</p>`}
 function giris(o){nesil++;
 ekran(`<h2>${oyunAdi(o)}</h2><p>${TEMA[alan].acik[o]}</p><input id="ad" maxlength="30" placeholder="Adın" value="${esc(hatirla("oy-ad"))}"><input id="soyad" maxlength="30" placeholder="Soyadın" value="${esc(hatirla("oy-soyad"))}">
@@ -200,7 +215,7 @@ ekran(`<h2>${oyunAdi(o)}</h2><p>${TEMA[alan].acik[o]}</p><input id="ad" maxlengt
 <p class="soluk" id="uyari">Sonucun öğretmen onayından sonra sıralamada görünür.</p><button class="ana" id="basla">BAŞLA</button><button id="geri">← Oyna-Öğren</button>${tablo(o)}`);
 dugme($("geri"),menu);dugme($("basla"),()=>{const k={ad:$("ad").value.trim(),soyad:$("soyad").value.trim(),sinif:$("sinif").value};
 if(!k.ad||!k.soyad||!k.sinif){$("uyari").textContent="Adını, soyadını yaz ve sınıfını seç.";return}
-for(const x in k)hatirla("oy-"+x,k[x]);nesil++;({kule,devre,yagmur,resim,bulmaca,kosu})[o](p=>son(o,Math.round(p),k))})}
+for(const x in k)hatirla("oy-"+x,k[x]);say(o);nesil++;({kule,devre,yagmur,resim,bulmaca,kosu})[o](p=>son(o,Math.round(p),k))})}
 function son(o,p,k){nesil++;
 ekran(`<h2>${oyunAdi(o)}</h2><h1>${p} puan</h1><p id="durum" class="soluk">${p?"Gönderiliyor…":""}</p><button class="ana" id="tekrar">TEKRAR OYNA</button><button id="geri">← Oyna-Öğren</button>${tablo(o)}`);
 dugme($("tekrar"),()=>giris(o));dugme($("geri"),menu);if(!p)return;const d=$("durum");
