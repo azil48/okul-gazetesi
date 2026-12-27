@@ -180,13 +180,14 @@ function deste(){let d=[];return()=>{if(!d.length){const g=new Set(gorulen());d=
 function ekran(html){m.innerHTML=html}
 function dugme(el,f){el&&(el.onclick=f)}
 function bas(){nesil++;document.body.dataset.alan=alan="";
-ekran(`<h1>Oyna-Öğren</h1><p><b>Oynayarak Öğreniyorum</b></p><p class="soluk">Oyunlarda kendi alanınızın kelimeleri çıkar. <b>Okulumuz Dizini</b>, öğrencilerimizin sözlüğe eklediği kelimelerden oluşur; <b>Kapsamlı</b> seçeneğinde alanın diğer terimleri de yer alır. Sözlüğe yeni kelime eklendikçe oyunlar da zenginleşir. Metal ve Mobilya’da Okulumuz Dizini, yeterli kelime birikince açılacaktır.</p><h2>Alanını seç</h2>
+ekran(`<h1>Oyna-Öğren</h1><p><b>Oynayarak Öğreniyorum</b></p><p class="soluk">Oyunlarda kendi alanınızın kelimeleri çıkar. <b>Okulumuz Dizini</b>, öğrencilerimizin sözlüğe eklediği kelimelerden oluşur; <b>Kapsamlı</b> seçeneğinde alanın diğer terimleri de yer alır. Sözlüğe yeni kelime eklendikçe oyunlar da zenginleşir. Metal ve Mobilya’da Okulumuz Dizini, alan öğrencilerinin eklediği kelime sayısı 50’yi geçince açılacaktır.</p><h2>Alanını seç</h2>
 <div class="iki alanlar">${Object.keys(TEMA).map(a=>(V[a]||[]).length+(EK[a]||[]).length>=8?`<button class="ana" data-a="${a}" style="--r:${TEMA[a].r}">${ikon(a)}<span>${TEMA[a].tam}</span></button>`:`<button disabled>${ikon(a)}<span>${TEMA[a].tam}</span><small>yakında</small></button>`).join("")}</div>
 <p><a href="dizin.php">Sözlük dizinine dön</a></p>`);
 m.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{alan=b.dataset.a;menu()})}
-function menu(){nesil++;document.body.dataset.alan=alan;const bizim=V[alan]||[],ekli=(EK[alan]||[]).length,acik=alan=="Bilişim"||alan=="Elektrik"||bizim.length>=40; // Metal ve Mobilya dizini 40 kelimede açılır
+function menu(){nesil++;document.body.dataset.alan=alan;const bizim=V[alan]||[],ekli=(EK[alan]||[]).length,acik=alan=="Bilişim"||alan=="Elektrik"||bizim.length>50; // Metal ve Mobilya okul dizini 50 kelimeyi geçince açılır
 mod=!ekli?"":!acik||secim=="kapsamli"?"kapsamli":"";K=mod?bizim.concat(EK[alan]):bizim;
 ekran(`<h1>Oyna-Öğren</h1><p class="soluk">${TEMA[alan].tam} Alanı · ${K.length} terim</p>
+${acik?"":`<p class="soru" style="min-height:0;text-align:center">Bu alandaki öğrencilerimiz dizinimize henüz yeterli sayıda kelime eklemediği için okul dizini açık değildir.</p>`}
 ${ekli?`<div class="iki"><button data-m="" class="${mod?"":"sec"}" ${acik?"":"disabled"}>📘 Okulumuz Dizini<br><small>${acik?bizim.length+" terim":"yakında"}</small></button><button data-m="kapsamli" class="${mod?"sec":""}">📚 Kapsamlı<br><small>${bizim.length+ekli} terim</small></button></div>`:""}
 ${Object.keys(OYUN).map(k=>`<button class="kart" data-o="${k}"><b>${oyunAdi(k)}</b><span>${TEMA[alan].acik[k]}</span></button>`).join("")}
 <button class="kart" data-o="duello"><b>Sınıf Düellosu</b><span>Akıllı tahtada iki takım aynı soruya karşılıklı cevap verir.</span></button>
