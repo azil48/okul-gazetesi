@@ -204,7 +204,7 @@ function menu(){nesil++;document.body.dataset.alan=alan;const bizim=V[alan]||[],
 mod=!ekli?"":!acik||secim=="kapsamli"?"kapsamli":"";K=mod?bizim.concat(EK[alan]):bizim;
 ekran(`<h1>Oyna-Öğren</h1><p class="soluk">${TEMA[alan].tam} Alanı · ${K.length} terim</p>
 ${acik?"":`<p class="soru" style="min-height:0;text-align:center">Bu alandaki öğrencilerimiz dizinimize henüz yeterli sayıda kelime eklemediği için okul dizini açık değildir.</p>`}
-${ekli?`<div class="iki"><button data-m="" class="${mod?"":"sec"}" ${acik?"":"disabled"}>📘 Okulumuz Dizini<br><small>${acik?bizim.length+" terim":"yakında"}</small></button><button data-m="kapsamli" class="${mod?"sec":""}">📚 Kapsamlı<br><small>${bizim.length+ekli} terim</small></button></div>`:""}
+${ekli?`<div class="iki"><button data-m="" class="${mod?"":"sec"}" ${acik?"":"disabled"}>📘 Okulumuz Dizini<br><small>${acik?bizim.length+" terim":"yakında"}</small></button><button data-m="kapsamli" class="${mod?"sec":""}">📚 Kapsamlı<br><small>Okul Dizini + ${ekli} terim</small></button></div>`:""}
 ${[...Object.keys(OYUN),"duello"].sort((a,b)=>oynanma(b)-oynanma(a)).map(k=>`<button class="kart" data-o="${k}"><em>▶ ${oynanma(k)} kez oynandı</em><b>${k=="duello"?"Sınıf Düellosu":oyunAdi(k)}</b><span>${k=="duello"?"Akıllı tahtada iki takım aynı soruya karşılıklı cevap verir.":TEMA[alan].acik[k]}</span></button>`).join("")}
 <button id="geri">← Alan değiştir</button>`);
 m.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>b.dataset.o=="duello"?(say("duello"),duello()):giris(b.dataset.o));dugme($("geri"),bas);m.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{secim=b.dataset.m;hatirla("oy-mod",secim);menu()})}
