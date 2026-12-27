@@ -2,6 +2,14 @@
 require __DIR__.'/ortak.php';
 // Yazarken sorulan "bu kelime var mı?" sorusu: yalnız evet/hayır döner
 if (is_string($_GET['kontrol'] ?? null)) { $var = kullanilanlar(oku()); echo array_intersect_key(array_flip(anahtarlar($_GET['kontrol'])), $var) ? '1' : '0'; exit; }
+// Terim öner: sınıfın alanından, sözlüğe henüz girmemiş terim adları (anlamları verilmez; öğrenci araştırır)
+if (is_string($_GET['oner'] ?? null)) {
+  header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store');
+  $anahtar = ['Bilişim Teknolojileri'=>'Bilişim','Elektrik-Elektronik'=>'Elektrik','Metal Teknolojileri'=>'Metal','Mobilya ve İç Mekân Tasarımı'=>'Mobilya'][sinifalani($_GET['oner'])] ?? '';
+  $l = []; $var = kullanilanlar(oku()); // onay bekleyenler de sayılır
+  if (is_file(__DIR__.'/ek.php')) foreach ((require __DIR__.'/ek.php')[$anahtar] ?? [] as $c) if (!array_intersect_key(array_flip(anahtarlar($c[0])), $var)) $l[] = $c[0];
+  shuffle($l); echo json_encode($l, JSON_UNESCAPED_UNICODE); exit;
+}
 $alanlar = array_map(fn($a) => ['Metal'=>'Metal Teknolojileri','Mobilya'=>'Mobilya ve İç Mekân Tasarımı'][$a] ?? $a, ALANLAR);
 function onay_oturumu() { session_name('sozluk_onay'); session_start(['cookie_httponly'=>true,'cookie_samesite'=>'Lax','cookie_secure'=>!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off','use_strict_mode'=>true]); }
 // Sınıf listesi: 9-12, her düzeyde AMP A-E ve ATP-A
@@ -67,7 +75,31 @@ const esle = () => {
   if (a) alan.value = a;
 };
 sinif.addEventListener('change', esle); esle();
+// Terim öner: önce sınıf (ve alanı) seçilmiş olmalı; her basışta başka bir terim gelir.
+let oneri = [], oneriSinifi = '';
 kutular.forEach(k => {
+  const t = k.parentNode.querySelector('textarea'), d = document.createElement('button'), not = document.createElement('div');
+  d.type = 'button'; d.textContent = '💡 Terim öner';
+  d.style.cssText = 'background:#fff;color:#0B6E75;border:2px solid #0B6E75';
+  not.style.cssText = 'font-size:14px;padding:2px 4px'; not.setAttribute('role', 'status'); not.hidden = true;
+  k.before(d, not);
+  const de = x => { not.textContent = x; not.hidden = !x; };
+  d.onclick = async () => {
+    if (!sinif.value) { de('Önce sınıfını seç; alanına göre terim önerilir.'); sinif.focus(); return; }
+    if (k.value.trim() && k.value !== k.dataset.oneri) return de('Başka terim istiyorsan önce kelime kutusunu boşalt.');
+    if (oneriSinifi !== sinif.value || !oneri.length) {
+      const s = sinif.value;
+      try { oneri = await (await fetch('index.php?oner=' + encodeURIComponent(s), {cache:'no-store'})).json(); oneriSinifi = s; }
+      catch (e) { return de('Öneri şu an alınamadı.'); }
+    }
+    const yazili = kutular.map(o => sade(o.value)), w = oneri.find(x => !yazili.includes(sade(x)));
+    if (!w) return de('Alanında önerilecek yeni terim kalmadı.');
+    oneri = oneri.filter(x => x !== w);
+    if (k.dataset.oneri && t.value.trim() && !confirm('Yazdığın anlam silinsin mi?')) return;
+    t.value = ''; k.value = k.dataset.oneri = w; k.dispatchEvent(new Event('input'));
+    de('Bu terimin anlamını araştır, bulduğunu aşağıya kendi cümlenle yaz.');
+  };
+  sinif.addEventListener('change', () => { if (k.dataset.oneri && k.value === k.dataset.oneri) { k.value = ''; delete k.dataset.oneri; de(''); k.dispatchEvent(new Event('input')); } });
   const u = document.createElement('div');
   u.style.cssText = 'background:#FFE3A3;border-radius:8px;padding:8px;font-weight:700';
   u.hidden = true; k.after(u); let sayac;
