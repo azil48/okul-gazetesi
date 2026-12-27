@@ -1,6 +1,6 @@
 <?php
 require __DIR__.'/ayar.php';
-const SURUM = '7.4'; // sitede her güncellemede artırılır
+const SURUM = '8.0'; // sitede her güncellemede artırılır
 function surum() { return yetkili().'<div style="position:fixed;right:10px;bottom:8px;font:700 13px system-ui,sans-serif;letter-spacing:.06em;color:#AEBBC9;background:#081A30cc;padding:3px 8px;border-radius:6px">Sürüm '.SURUM.'</div>'; }
 
 const BILGI = 'Bu projede yer alan terim anlamlı kelimeler, öğrencilerimiz tarafından “Dilimizin Zenginlikleri Dijital Sözlük Çalışması” faaliyeti kapsamında girilmiştir.';
@@ -44,7 +44,7 @@ const DOSYA = __DIR__.'/veri/kayitlar.php'; // ilk satır doğrudan açılmayı 
 function h($x) { return htmlspecialchars((string)$x, ENT_QUOTES, 'UTF-8'); }
 
 const SKOR = __DIR__.'/veri/skorlar.php'; // oyun sonuçları; onaylanmadan sitede görünmez
-const OYUNLAR = ['kule'=>'Atölyeni İnşa Et', 'devre'=>'Devreyi Tamamla', 'yagmur'=>'Kelime Yağmuru', 'resim'=>'Gizli Resim', 'bulmaca'=>'Bulmaca', 'kosu'=>'Sözlük Koşusu'];
+const OYUNLAR = ['macera'=>'Kahraman Macerası', 'kule'=>'Atölyeni İnşa Et', 'devre'=>'Devreyi Tamamla', 'yagmur'=>'Kelime Yağmuru', 'resim'=>'Gizli Resim', 'bulmaca'=>'Bulmaca', 'kosu'=>'Sözlük Koşusu'];
 
 function oku($dosya = DOSYA) {
   if (!is_file($dosya)) return [];

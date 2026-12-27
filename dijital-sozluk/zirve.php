@@ -26,6 +26,15 @@ li span{flex:1;min-width:0;overflow-wrap:anywhere}li small{margin-left:8px}li b{
   else { echo '<ol>'; foreach ($liste as $x) echo '<li'.($x['o']!==''?' data-o="'.$x['o'].'"':'').'><span>'.h($x['ad']).($x['alt']!==''?'<small>'.h($x['alt']).'</small>':'').'</span><b>'.$x['n'].'</b></li>'; echo '</ol>'; }
   echo '</div>';
 } ?></div>
+<h3 class="bolum" style="text-align:center;color:#E8A93B;margin:6px 0 10px">Alan Zirvesi · en çok kelime ekleyenler</h3>
+<div class="iki"><?php // Her alanın kendi ilk üçü (sınıfın alanına göre)
+foreach (['Elektrik-Elektronik','Bilişim Teknolojileri','Metal Teknolojileri','Mobilya ve İç Mekân Tasarımı'] as $alan) {
+  $liste = array_values(enler(array_filter($tum, fn($r) => $r['onay'] && sinifalani($r['sinif']) === $alan), 3, 1))[0];
+  echo '<div class="kutu"><h3>'.h($alan).'</h3>';
+  if (!$liste) echo '<small>Bu alandan henüz yayınlanan kelime yok.</small>';
+  else { echo '<ol>'; foreach ($liste as $x) echo '<li data-o="'.$x['o'].'"><span>'.h($x['ad']).'<small>'.h($x['alt']).'</small></span><b>'.$x['n'].'</b></li>'; echo '</ol>'; }
+  echo '</div>';
+} ?></div>
 <div class="kutu"><h3>Tüm sınıfların gönderdiği kelime sayısı</h3><div class="sayac"><?php foreach ($sayac as $sn => $n) echo $n ? '<button type="button" data-s="'.h($sn).'" aria-expanded="false"><b data-n="'.$n.'">'.$n.'</b>'.h($sn).'</button>' : '<div><b data-n="0">0</b>'.h($sn).'</div>'; ?></div><small>Kelimeleri görmek için sınıfa, sonra öğrenci adına dokunun.</small></div>
 <?php // Sınıfın yayınlanan kelimeleri: kim neyi eklemiş
 foreach (array_filter($sayac) as $sn => $n) {
