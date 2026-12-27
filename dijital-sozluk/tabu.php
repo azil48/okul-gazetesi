@@ -26,6 +26,7 @@ body.oyunda>.serit,body.oyunda>.yetki,body.oyunda>div{display:none!important}bod
 .isimler{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:6px;margin-top:8px}
 .tb .sec{display:flex;gap:10px;align-items:center;padding:8px 0;font-weight:500}.tb .sec input{width:24px;height:24px;margin:0;flex:none;accent-color:#0B6E75}
 .tb summary{cursor:pointer;font-weight:700;padding:8px 0}
+.tb .nasil p{text-align:left;margin:8px 0}.tb .nasil h4{margin:14px 0 4px;color:#0B6E75;font:700 1.05em Georgia,serif}.tb .nasil ol{margin:0;padding-left:1.4em}.tb .nasil li{margin:5px 0}
 .tahta{display:inline-flex;align-items:center;gap:8px;align-self:center;background:#fff;color:#0E2A47;border-radius:99px;padding:5px 14px;font-weight:800;font-size:14px}
 .takimlar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
 .takim{background:#F7F3E8;color:#14233A;border-radius:14px;border-top:10px solid var(--t);padding:12px;text-align:center;min-width:0;overflow-wrap:anywhere}
@@ -96,7 +97,30 @@ function kurulum(uyari) {
   </div>
   <div class="kutu"><h3>Kategoriler</h3><div class="ikili" style="gap:0 14px">${Object.entries(KART).map(([k, l], i) => `<label class="sec"><input type="checkbox" name="kat" value="${esc(k)}"${A.kat.includes(k) ? ' checked' : ''}>${esc(k)} (${l.length})</label>`).join('')}</div></div>
   <button type="button" class="ana" id="basla">Takımları kur</button>
-  <div class="kutu"><details><summary>Nasıl oynanır?</summary><p style="text-align:left">Anlatan oyuncu karttaki kelimeyi takım arkadaşlarına anlatır. Kırmızı yazılan beş kelimeyi, kartın üstündeki kelimeyi ve bunların köklerini söylemek yasaktır; el kol hareketi de yapılmaz. Bilinirse <b>Doğru</b>, yasak çiğnenirse <b>Tabu</b>, geçmek için <b>Pas</b>. Rakip takımdan biri kartı görerek denetler. Kelimeyi bilmiyorsan “Anlamı” bölümüne dokun. Akıllı tahtada tahmin edecek oyuncular tahtaya arkasını döner.</p></details></div>
+  <div class="kutu nasil"><details><summary>📖 Nasıl oynanır? (adım adım)</summary>
+    <p>Amaç: Kartın üstündeki kelimeyi, altındaki <b>beş yasak kelimeyi kullanmadan</b> takımına anlatmak. En az 4 kişiyle, takım hâlinde oynanır.</p>
+    <h4>📱 Tek telefonla (her oyuncu kendi sırasında telefonu eline alır)</h4>
+    <ol><li>Kişi sayısını ve takım sayısını seçin. İsterseniz isimleri yazın.</li>
+    <li>Tur süresini, pas hakkını, oyunun nasıl biteceğini ve kategorileri seçin.</li>
+    <li><b>Takımları kur</b> düğmesine, sonra <b>Oyuna başla</b> düğmesine basın.</li>
+    <li>Ekranda adı çıkan oyuncu telefonu alır. Takım arkadaşları ekranı görmeyecek biçimde karşısına oturur.</li>
+    <li>Rakip takımdan bir kişi anlatanın yanına geçer, kartı görüp yasakları denetler.</li>
+    <li>Anlatan <b>Hazırım</b> düğmesine basar; süre başlar.</li>
+    <li>Takım bilirse <b>Doğru</b>, yasak söz çıkarsa <b>Tabu</b>, geçmek için <b>Pas</b>.</li>
+    <li>Süre bitince tur özetini birlikte kontrol edin, puanı kaydedin. Sıra öteki takıma geçer.</li></ol>
+    <h4>🖥️ Akıllı tahtada (bütün sınıf)</h4>
+    <ol><li>Tahtada siteyi açıp <b>Tabu</b> düğmesine basın. Kişi sayısına sınıf mevcudunu yazın.</li>
+    <li>Takımları kurun; takımlar tahtada görünür, herkes kendi takımının yanına geçer.</li>
+    <li>Sırası gelen <b>anlatan, yüzü tahtaya dönük</b> durur.</li>
+    <li>Tahmin edecek takım arkadaşları <b>sırtını tahtaya döner</b>. Bu en önemli kuraldır.</li>
+    <li>Rakip takımdan bir “hakem” tahtanın yanında durur; yasak söz duyarsa <b>Tabu</b> düğmesine basar.</li>
+    <li>Doğru bilinince anlatan ya da hakem <b>Doğru</b> düğmesine dokunur.</li>
+    <li>Tur bitince bilinen kelimeler anlamlarıyla tahtaya gelir; öğretmen üzerinden kısaca geçebilir.</li></ol>
+    <h4>Kurallar</h4>
+    <ol><li>Kartın üstündeki kelime, yasak beş kelime ve bunların kökleri söylenmez.</li>
+    <li>El kol hareketi, ses taklidi ve “şununla kafiyeli” demek yasaktır.</li>
+    <li>Anlatan, kelimeyi bilmiyorsa <b>Anlamı</b>na dokunup öğrenebilir ya da pas geçer.</li></ol>
+    <p><b>Tek başına çalışmak isteyen:</b> Tabu takım oyunudur. Yalnızken kartın “Anlamı” bölümünden kelime öğrenebilir, bireysel yarışmak için <b>Oyna-Öğren</b> oyunlarını açabilirsiniz.</p></details></div>
   <button type="button" id="sifirla">Görülen kartları sıfırla (${gorulen.size})</button>`, false);
   const kisi = document.getElementById('kisi');
   const sayi = () => Math.min(60, Math.max(4, parseInt(kisi.value, 10) || 4));
