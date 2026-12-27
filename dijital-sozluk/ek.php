@@ -1,0 +1,37 @@
+<?php
+// "Kapsamlı" modda çıkan, sözlükte yer almayan alan terimleri. Sözlüğe sonradan girenler oyunda ek terim sayılmaz.
+return [
+'Bilişim'=>[
+['Protokol','Cihazların birbiriyle hangi kurallara göre haberleşeceğini belirleyen düzendir.'],
+['Modem','Sayısal veriyi hat üzerinden iletilecek sinyale, gelen sinyali de sayısal veriye çeviren cihazdır.'],
+['Yönlendirici','Farklı ağlar arasında veri paketlerinin hangi yoldan gideceğini belirleyen cihazdır.'],
+['Sunum Katmanı','OSI modelinde verinin biçimini dönüştüren, sıkıştıran ve şifreleyen katmandır.'],
+['İstemci','Sunucudan hizmet ya da veri isteyen bilgisayar veya programdır.'],
+['Çerez','Web sitesinin ziyaretçiyi hatırlamak için tarayıcıda sakladığı küçük veri dosyasıdır.'],
+['Kütüphane','Programlarda tekrar tekrar kullanılabilen hazır kodların toplandığı pakettir.'],
+['Sözdizimi','Bir programlama dilinde kodun hangi kurallara göre yazılacağını belirleyen yapıdır.'],
+['Parametre','Bir fonksiyona dışarıdan verilen ve işlemi etkileyen değerdir.'],
+['Biçimlendirme','Bir depolama aygıtını yeni dosya sistemiyle kullanıma hazırlama işlemidir.'],
+['Parola Yöneticisi','Farklı hesapların güçlü parolalarını şifreli olarak saklayan programdır.'],
+['Güncelleme','Yazılımın hatalarını gideren ve güvenlik açıklarını kapatan yeni sürümünü yükleme işlemidir.'],
+['Kablosuz Erişim Noktası','Kablolu ağa kablosuz cihazların bağlanmasını sağlayan donanımdır.'],
+['Birincil Anahtar','Veri tabanı tablosunda her kaydı benzersiz biçimde tanımlayan alandır.'],
+],
+'Elektrik'=>[
+['Kontaktör','Büyük güçlü devreleri elektromanyetik bobinle uzaktan açıp kapatan anahtarlama elemanıdır.'],
+['Röle','Küçük bir akımla başka bir devreyi açıp kapatan elektromekanik anahtardır.'],
+['Pano','Sigorta, şalter ve ölçü aletlerinin toplandığı, dağıtımın yapıldığı dolaptır.'],
+['Kaçak Akım Rölesi','Toprağa kaçan akımı algılayıp devreyi keserek insanı çarpılmaya karşı koruyan elemandır.'],
+['Ampermetre','Devreden geçen akımı ölçen ve devreye seri bağlanan ölçü aletidir.'],
+['Voltmetre','İki nokta arasındaki gerilimi ölçen ve devreye paralel bağlanan ölçü aletidir.'],
+['Multimetre','Akım, gerilim ve direnç gibi birçok büyüklüğü tek cihazda ölçen alettir.'],
+['Bobin','İletken telin sarılmasıyla oluşan ve manyetik alanda enerji depolayan elemandır.'],
+['Jeneratör','Hareket enerjisini elektrik enerjisine dönüştüren makinedir.'],
+['Kısa Devre','Akımın yük üzerinden geçmeden çok küçük dirençli bir yoldan akmasıdır.'],
+['Lehim','Elektronik parçaları devre kartına düşük sıcaklıkta eriyen alaşımla birleştirme işidir.'],
+['Seri Bağlantı','Elemanların uç uca bağlandığı ve hepsinden aynı akımın geçtiği bağlantı biçimidir.'],
+['Paralel Bağlantı','Elemanların aynı iki nokta arasına bağlandığı ve gerilimlerinin eşit olduğu bağlantı biçimidir.'],
+['Buat','Tesisatta kabloların eklenip dağıtıldığı kapaklı küçük kutudur.'],
+['Sensör','Sıcaklık, ışık ya da hareket gibi büyüklükleri algılayıp elektrik sinyaline çeviren elemandır.'],
+],
+];
