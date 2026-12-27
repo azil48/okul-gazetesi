@@ -193,7 +193,7 @@ return [
 ['Faz Sırası Ölçer','Üç fazlı sistemde fazların sıralanışını gösteren cihazdır.'],
 ['Toprak Direnci Ölçer','Topraklama tesisatının toprağa karşı direncini ölçen cihazdır.'],
 ['Lümen','Bir ışık kaynağının yaydığı toplam ışık miktarının birimidir.'],
-['Lüks','Aydınlık şiddetinin, metrekareye düşen lümen olan birimidir.'],
+['Lüks','Aydınlık şiddetinin birimidir; 1 lüks, metrekareye düşen 1 lümendir.'],
 ['Balast','Deşarj lambalarında akımı sınırlayan yardımcı elemandır.'],
 ['Starter','Floresan lambanın ilk ateşlenmesini sağlayan küçük elemandır.'],
 ['Fotosel','Ortamdaki ışık düzeyine göre aydınlatmayı açıp kapatan düzenektir.'],

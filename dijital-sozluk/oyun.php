@@ -2,7 +2,7 @@
 require __DIR__.'/ortak.php';
 // Oyunları açılan alanlar. Yeterli kelime biriken alan buraya eklenir.
 const ACIK = ['Bilişim'=>'Bilişim Teknolojileri', 'Elektrik'=>'Elektrik-Elektronik', 'Metal'=>'Metal Teknolojileri', 'Mobilya'=>'Mobilya ve İç Mekân Tasarımı'];
-const EN_COK = ['kule'=>3000, 'devre'=>1500, 'yagmur'=>3000, 'resim'=>300, 'bulmaca'=>300, 'kosu'=>2000, 'macera'=>50000, 'o1'=>50000, 'o2'=>50000, 'o3'=>50000, 'o4'=>50000, 'o5'=>50000, 'o6'=>50000, 'o7'=>50000];
+const EN_COK = ['kule'=>3000, 'devre'=>1500, 'yagmur'=>3000, 'resim'=>300, 'bulmaca'=>300, 'kosu'=>2000, 'macera'=>50000, 'o1'=>50000, 'o2'=>50000, 'o3'=>50000, 'o4'=>50000, 'o5'=>50000, 'o6'=>50000, 'o7'=>50000, 'o8'=>50000];
 
 const SAYAC = __DIR__.'/veri/sayac.php'; // oyunların kaç kez başlatıldığı (alan|oyun); ad ya da sınıf tutulmaz
 
@@ -46,8 +46,12 @@ foreach (ACIK as $k => $tam) {
 // Kapsamlı mod: sözlükte olmayan alan terimleri (ek.php varsa). Sözlüğe girmiş olanlar tekrar eklenmez.
 $ek = [];
 if (is_file(__DIR__.'/ek.php')) {
-  $var = kullanilanlar(array_filter(oku(), fn($r) => $r['onay']));
-  foreach (require __DIR__.'/ek.php' as $k => $l) foreach ($l as $c) if (isset(ACIK[$k]) && !array_intersect_key(array_flip(anahtarlar($c[0])), $var)) $ek[$k][] = [$c[0], $c[1], 1];
+  $onayli = array_filter(oku(), fn($r) => $r['onay']);
+  foreach (require __DIR__.'/ek.php' as $k => $l) {
+    if (!isset(ACIK[$k])) continue;
+    $var = kullanilanlar(array_filter($onayli, fn($r) => alanadi($r['alan'] ?? '') === ACIK[$k])); // yalnız bu alanın dizini
+    foreach ($l as $c) if (!array_intersect_key(array_flip(anahtarlar($c[0])), $var)) $ek[$k][] = [$c[0], $c[1], 1];
+  }
 }
 $sira = [];
 $skor = array_filter(oku(SKOR), fn($r) => $r['onay']);
@@ -210,9 +214,9 @@ mod=!ekli?"":!acik||secim=="kapsamli"?"kapsamli":"";K=mod?bizim.concat(EK[alan])
 ekran(`<h1>Oyna-Öğren</h1><p class="soluk">${TEMA[alan].tam} Alanı · ${K.length} terim</p>
 ${acik?"":`<p class="soru" style="min-height:0;text-align:center">Bu alandaki öğrencilerimiz dizinimize henüz yeterli sayıda kelime eklemediği için okul dizini açık değildir.</p>`}
 ${ekli?`<div class="iki"><button data-m="" class="${mod?"":"sec"}" ${acik?"":"disabled"}>📘 Okulumuz Dizini<br><small>${acik?bizim.length+" terim":"yakında"}</small></button><button data-m="kapsamli" class="${mod?"sec":""}">📚 Kapsamlı<br><small>Okul Dizini + ${ekli} terim</small></button></div>`:""}
-<div class="izg">${[...Object.keys(OYUN).filter(k=>TEMA[alan].oyun[k]),"duello"].sort((a,b)=>one(b)-one(a)||oynanma(b)-oynanma(a)).map(k=>`<button class="kutucuk${one(k)?" one":""}" data-o="${k}"><canvas width="240" height="240" data-k="${k}"></canvas>${k=="duello"||k=="o8"?`<i class="tahta">🖥️ Akıllı Tahta</i>`:""}<b>${k=="duello"?"Sınıf Düellosu":oyunAdi(k)}</b><em>▶ ${oynanma(k)}</em></button>`).join("")}</div>
+<div class="izg">${[...Object.keys(OYUN).filter(k=>TEMA[alan].oyun[k]),"duello"].sort((a,b)=>one(b)-one(a)||oynanma(b)-oynanma(a)).map(k=>`<button class="kutucuk${one(k)?" one":""}" data-o="${k}"><canvas width="240" height="240" data-k="${k}"></canvas>${k=="duello"?`<i class="tahta">🖥️ Akıllı Tahta</i>`:""}<b>${k=="duello"?"Sınıf Düellosu":oyunAdi(k)}</b><em>▶ ${oynanma(k)}</em></button>`).join("")}</div>
 <button id="geri">← Alan değiştir</button>`);
-m.querySelectorAll("canvas[data-k]").forEach(c=>(EKSTRA[alan]?.[c.dataset.k]?c.getContext("2d")&&(x=>{x.setTransform(c.width/100,0,0,c.height/100,0,0);EKSTRA[alan][c.dataset.k].kapak(x)})(c.getContext("2d")):kapak(c,c.dataset.k,alan)));m.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>b.dataset.o=="duello"?(say("duello"),duello()):b.dataset.o=="o8"?(say("o8"),nesil++,EKSTRA[alan].o8.oyna()):giris(b.dataset.o));dugme($("geri"),bas);m.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{secim=b.dataset.m;hatirla("oy-mod",secim);menu()})}
+m.querySelectorAll("canvas[data-k]").forEach(c=>(EKSTRA[alan]?.[c.dataset.k]?c.getContext("2d")&&(x=>{x.setTransform(c.width/100,0,0,c.height/100,0,0);EKSTRA[alan][c.dataset.k].kapak(x)})(c.getContext("2d")):kapak(c,c.dataset.k,alan)));m.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>b.dataset.o=="duello"?(say("duello"),duello()):giris(b.dataset.o));dugme($("geri"),bas);m.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{secim=b.dataset.m;hatirla("oy-mod",secim);menu()})}
 // Karakterli oyunlar her zaman en üstte.
 const one=k=>k=="macera"?2:k=="kosu"?1:0;
 // Olimpiyat kürsüsü: ortada 1., solda 2., sağda 3.
