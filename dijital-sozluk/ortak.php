@@ -1,6 +1,6 @@
 <?php
 require __DIR__.'/ayar.php';
-const SURUM = '8.3'; // sitede her güncellemede artırılır
+const SURUM = '8.4'; // sitede her güncellemede artırılır
 function surum() { return yetkili().'<div style="position:fixed;right:10px;bottom:8px;font:700 13px system-ui,sans-serif;letter-spacing:.06em;color:#AEBBC9;background:#081A30cc;padding:3px 8px;border-radius:6px">Sürüm '.SURUM.'</div>'; }
 
 const BILGI = 'Bu projede yer alan terim anlamlı kelimeler, öğrencilerimiz tarafından “Dilimizin Zenginlikleri Dijital Sözlük Çalışması” faaliyeti kapsamında girilmiştir.';
@@ -44,7 +44,7 @@ const DOSYA = __DIR__.'/veri/kayitlar.php'; // ilk satır doğrudan açılmayı 
 function h($x) { return htmlspecialchars((string)$x, ENT_QUOTES, 'UTF-8'); }
 
 const SKOR = __DIR__.'/veri/skorlar.php'; // oyun sonuçları; onaylanmadan sitede görünmez
-const OYUNLAR = ['macera'=>'Kahraman Macerası', 'kule'=>'Atölyeni İnşa Et', 'devre'=>'Devreyi Tamamla', 'yagmur'=>'Kelime Yağmuru', 'resim'=>'Gizli Resim', 'bulmaca'=>'Bulmaca', 'kosu'=>'Sözlük Koşusu'];
+const OYUNLAR = ['macera'=>'Kahraman Macerası', 'o1'=>'Hafıza Eşleştirme', 'o2'=>'Doğru mu Yanlış mı', 'o3'=>'Harf Dizme', 'o4'=>'Kelime Avı', 'o5'=>'Yılan', 'o6'=>'Bilgi Merdiveni', 'o7'=>'Hedef Vurma', 'o8'=>'Anlat Bakalım', 'kule'=>'Atölyeni İnşa Et', 'devre'=>'Devreyi Tamamla', 'yagmur'=>'Kelime Yağmuru', 'resim'=>'Gizli Resim', 'bulmaca'=>'Bulmaca', 'kosu'=>'Sözlük Koşusu'];
 
 function oku($dosya = DOSYA) {
   if (!is_file($dosya)) return [];

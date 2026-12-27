@@ -2,7 +2,7 @@
 require __DIR__.'/ortak.php';
 // Oyunları açılan alanlar. Yeterli kelime biriken alan buraya eklenir.
 const ACIK = ['Bilişim'=>'Bilişim Teknolojileri', 'Elektrik'=>'Elektrik-Elektronik', 'Metal'=>'Metal Teknolojileri', 'Mobilya'=>'Mobilya ve İç Mekân Tasarımı'];
-const EN_COK = ['kule'=>3000, 'devre'=>1500, 'yagmur'=>3000, 'resim'=>300, 'bulmaca'=>300, 'kosu'=>2000, 'macera'=>50000];
+const EN_COK = ['kule'=>3000, 'devre'=>1500, 'yagmur'=>3000, 'resim'=>300, 'bulmaca'=>300, 'kosu'=>2000, 'macera'=>50000, 'o1'=>50000, 'o2'=>50000, 'o3'=>50000, 'o4'=>50000, 'o5'=>50000, 'o6'=>50000, 'o7'=>50000];
 
 const SAYAC = __DIR__.'/veri/sayac.php'; // oyunların kaç kez başlatıldığı (alan|oyun); ad ya da sınıf tutulmaz
 
@@ -79,7 +79,7 @@ button.sec{background:var(--r);color:#08101c;border-color:#fff}button.d{backgrou
 .iki{display:grid;grid-template-columns:1fr 1fr;gap:8px}.iki button{min-height:56px;overflow-wrap:anywhere}
 .alanlar{grid-auto-rows:1fr}.alanlar button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;height:100%;overflow-wrap:normal}
 .alanlar svg{width:40px;height:40px;flex:none}.alanlar span{flex:1;display:flex;align-items:center;justify-content:center;line-height:1.2;font-size:15px}.alanlar small{font-size:13px}
-.kart{display:block;width:100%;text-align:left;padding:14px}.kart b{display:block;font-size:19px;color:var(--r)}.kart span{font-weight:400;font-size:14px;opacity:.85}.izg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.kutucuk{display:flex;flex-direction:column;padding:4px;min-width:0;text-align:center;position:relative}.kutucuk canvas{width:100%;aspect-ratio:1;border-radius:9px}.kutucuk.one{border-color:var(--r);box-shadow:0 0 12px -2px var(--r)}.kutucuk>b{font-size:13px;line-height:1.2;color:var(--r);min-height:34px;display:flex;align-items:center;justify-content:center}.kutucuk em{position:absolute;top:7px;right:7px;font-style:normal;font-size:10px;background:#000a;border-radius:99px;padding:1px 6px}.kursu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:end;text-align:center;width:min(100%,340px);margin:auto}.kursu div{display:flex;flex-direction:column;line-height:1.35}.kursu strong{font-size:18px}.kursu small{font-size:12px;opacity:.85}.kursu small b{font-size:15px}.kursu i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:20px;border-radius:8px 8px 0 0;margin-top:4px}.kursu .k1 i{height:56px;background:#d9a92e}.kursu .k2 i{height:42px;background:#9aa7b8}.kursu .k3 i{height:30px;background:#a86b3c}
+.kart{display:block;width:100%;text-align:left;padding:14px}.kart b{display:block;font-size:19px;color:var(--r)}.kart span{font-weight:400;font-size:14px;opacity:.85}.izg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.kutucuk{display:flex;flex-direction:column;padding:4px;min-width:0;text-align:center;position:relative}.kutucuk canvas{width:100%;aspect-ratio:1;border-radius:9px}.kutucuk .tahta{position:absolute;left:7px;right:7px;top:calc((100% - 34px) - 24px);font-style:normal;font-size:10px;font-weight:800;background:#fff;color:#0E2A47;border-radius:6px;padding:2px 0;line-height:1.3}.kutucuk.one{border-color:var(--r);box-shadow:0 0 12px -2px var(--r)}.kutucuk>b{font-size:13px;line-height:1.2;color:var(--r);min-height:34px;display:flex;align-items:center;justify-content:center}.kutucuk em{position:absolute;top:7px;right:7px;font-style:normal;font-size:10px;background:#000a;border-radius:99px;padding:1px 6px}.kursu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:end;text-align:center;width:min(100%,340px);margin:auto}.kursu div{display:flex;flex-direction:column;line-height:1.35}.kursu strong{font-size:18px}.kursu small{font-size:12px;opacity:.85}.kursu small b{font-size:15px}.kursu i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:20px;border-radius:8px 8px 0 0;margin-top:4px}.kursu .k1 i{height:56px;background:#d9a92e}.kursu .k2 i{height:42px;background:#9aa7b8}.kursu .k3 i{height:30px;background:#a86b3c}
 body:has(#m .ust) .serit,body:has(#m .ust) .yetki{display:none}
 .ust{display:flex;justify-content:space-between;align-items:center;font-weight:800}
 .soru{background:#ffffff14;border-radius:12px;padding:11px;line-height:1.4;min-height:80px;text-align:left}
@@ -116,6 +116,7 @@ body[data-alan=Mobilya] .gok button{background:repeating-linear-gradient(#0000 0
 const V=<?= $json((object)$veri) ?>, SIRA=<?= $json((object)$sira) ?>, SAYAC=<?= $json((object)$sayac) ?>, EK=<?= $json((object)$ek) ?>, OYUN=<?= $json(OYUNLAR) ?>, SINIF=<?= $json(array_map(fn($a) => array_values(array_filter(siniflar(), fn($s) => sinifalani($s) === $a)), ACIK)) ?>;
 const $=id=>document.getElementById(id), m=$("m");
 // Her alanın kendi atölyesi: ad, renk, oyun adları ve görselleri.
+const EKSTRA={};
 const TEMA={
 "Bilişim":{tam:"Bilişim Teknolojileri",r:"#4dffa8",
  oyun:{kule:"Sunucu Kabinini Kur",devre:"Ağı Bağla",yagmur:"Veri Yağmuru",resim:"Ekranı Aç",bulmaca:"Kod Çöz",kosu:"Siber Koşu"},
@@ -209,9 +210,9 @@ mod=!ekli?"":!acik||secim=="kapsamli"?"kapsamli":"";K=mod?bizim.concat(EK[alan])
 ekran(`<h1>Oyna-Öğren</h1><p class="soluk">${TEMA[alan].tam} Alanı · ${K.length} terim</p>
 ${acik?"":`<p class="soru" style="min-height:0;text-align:center">Bu alandaki öğrencilerimiz dizinimize henüz yeterli sayıda kelime eklemediği için okul dizini açık değildir.</p>`}
 ${ekli?`<div class="iki"><button data-m="" class="${mod?"":"sec"}" ${acik?"":"disabled"}>📘 Okulumuz Dizini<br><small>${acik?bizim.length+" terim":"yakında"}</small></button><button data-m="kapsamli" class="${mod?"sec":""}">📚 Kapsamlı<br><small>Okul Dizini + ${ekli} terim</small></button></div>`:""}
-<div class="izg">${[...Object.keys(OYUN),"duello"].sort((a,b)=>one(b)-one(a)||oynanma(b)-oynanma(a)).map(k=>`<button class="kutucuk${one(k)?" one":""}" data-o="${k}"><canvas width="240" height="240" data-k="${k}"></canvas><b>${k=="duello"?"Sınıf Düellosu":oyunAdi(k)}</b><em>▶ ${oynanma(k)}</em></button>`).join("")}</div>
+<div class="izg">${[...Object.keys(OYUN).filter(k=>TEMA[alan].oyun[k]),"duello"].sort((a,b)=>one(b)-one(a)||oynanma(b)-oynanma(a)).map(k=>`<button class="kutucuk${one(k)?" one":""}" data-o="${k}"><canvas width="240" height="240" data-k="${k}"></canvas>${k=="duello"||k=="o8"?`<i class="tahta">🖥️ Akıllı Tahta</i>`:""}<b>${k=="duello"?"Sınıf Düellosu":oyunAdi(k)}</b><em>▶ ${oynanma(k)}</em></button>`).join("")}</div>
 <button id="geri">← Alan değiştir</button>`);
-m.querySelectorAll("canvas[data-k]").forEach(c=>kapak(c,c.dataset.k,alan));m.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>b.dataset.o=="duello"?(say("duello"),duello()):giris(b.dataset.o));dugme($("geri"),bas);m.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{secim=b.dataset.m;hatirla("oy-mod",secim);menu()})}
+m.querySelectorAll("canvas[data-k]").forEach(c=>(EKSTRA[alan]?.[c.dataset.k]?c.getContext("2d")&&(x=>{x.setTransform(c.width/100,0,0,c.height/100,0,0);EKSTRA[alan][c.dataset.k].kapak(x)})(c.getContext("2d")):kapak(c,c.dataset.k,alan)));m.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>b.dataset.o=="duello"?(say("duello"),duello()):b.dataset.o=="o8"?(say("o8"),nesil++,EKSTRA[alan].o8.oyna()):giris(b.dataset.o));dugme($("geri"),bas);m.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{secim=b.dataset.m;hatirla("oy-mod",secim);menu()})}
 // Karakterli oyunlar her zaman en üstte.
 const one=k=>k=="macera"?2:k=="kosu"?1:0;
 // Olimpiyat kürsüsü: ortada 1., solda 2., sağda 3.
@@ -223,7 +224,7 @@ ekran(`<h2>${oyunAdi(o)}</h2><p>${TEMA[alan].acik[o]}</p><input id="ad" maxlengt
 <p class="soluk" id="uyari">Sonucun öğretmen onayından sonra sıralamada görünür.</p><button class="ana" id="basla">BAŞLA</button><button id="geri">← Oyna-Öğren</button>${tablo(o)}`);
 dugme($("geri"),menu);dugme($("basla"),()=>{const k={ad:$("ad").value.trim(),soyad:$("soyad").value.trim(),sinif:$("sinif").value};
 if(!k.ad||!k.soyad||!k.sinif){$("uyari").textContent="Adını, soyadını yaz ve sınıfını seç.";return}
-for(const x in k)hatirla("oy-"+x,k[x]);say(o);nesil++;({macera,kule,devre,yagmur,resim,bulmaca,kosu})[o](p=>son(o,Math.round(p),k))})}
+for(const x in k)hatirla("oy-"+x,k[x]);say(o);nesil++;(EKSTRA[alan]?.[o]?.oyna||({macera,kule,devre,yagmur,resim,bulmaca,kosu})[o])(p=>son(o,Math.round(p),k))})}
 function son(o,p,k){nesil++;
 ekran(`<h2>${oyunAdi(o)}</h2><h1>${p} puan</h1><p id="durum" class="soluk">${p?"Gönderiliyor…":""}</p><button class="ana" id="tekrar">TEKRAR OYNA</button><button id="geri">← Oyna-Öğren</button>${tablo(o)}`);
 dugme($("tekrar"),()=>giris(o));dugme($("geri"),menu);if(!p)return;const d=$("durum");
@@ -359,4 +360,8 @@ else{yanlis[t]=1;b.classList.add("y");if(yanlis[0]&&yanlis[1]){kilit=true;m.quer
 sor()}
 </script>
 <?php include __DIR__.'/macera.php'; ?>
-<script>bas();</script><?= surum() ?></body></html>
+<?php foreach (['elektrik','bilisim','metal','mobilya'] as $f) if (is_file(__DIR__."/alan-$f.php")) include __DIR__."/alan-$f.php"; ?>
+<script>
+// Alana özel oyunlar (alan-*.php dosyaları EKSTRA'ya ekler)
+for(const a in EKSTRA)for(const k in EKSTRA[a]){TEMA[a].oyun[k]=EKSTRA[a][k].ad;TEMA[a].acik[k]=EKSTRA[a][k].acik}
+bas();</script><?= surum() ?></body></html>
