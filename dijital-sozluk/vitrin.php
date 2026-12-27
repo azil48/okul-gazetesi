@@ -7,9 +7,8 @@ function yuz($f,$w,$st) { foreach (['latin'=>'U+0000-00FF,U+0131,U+2000-206F','l
 ?><!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="600"><title>Dijital Mesleki Sözlük Dizini</title>
 <style><?php yuz('alegreya',800,'normal'); yuz('alegreya',400,'italic'); yuz('source-sans-3',400,'normal'); ?>
 *{box-sizing:border-box;margin:0}body{background:#081A30;color:#F7F3E8;font-family:S,system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
-header{text-align:center;padding:30px 58px 8px}h1{font-family:A,serif;font-size:clamp(32px,6vw,72px);background:linear-gradient(90deg,#F2B134,#FFE3A3,#F2B134);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:isik 6s linear infinite}
-@keyframes isik{to{background-position:-200% 0}}header p{letter-spacing:.04em;opacity:.8}
-nav{margin-top:14px}nav a,nav button{display:inline-block;margin:4px;padding:8px 18px;border:1px solid #ffffff33;border-radius:99px;color:#F7F3E8;background:none;font:inherit;text-decoration:none;cursor:pointer}
+.araclar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:12px 8px 0}
+.araclar a,.araclar button,#suz{margin:0;padding:6px 12px;border:1px solid #ffffff2e;border-radius:99px;background:none;color:#C9D4E2;font:13px/1.3 system-ui,sans-serif;text-decoration:none;cursor:pointer}
 main{max-width:1280px;margin:auto;padding:16px}
 #sahne[hidden]{display:none}
 #sahne{--r:#F2B134;position:relative;overflow:hidden;border-radius:28px;padding:clamp(26px,5vw,60px);min-height:340px;display:flex;flex-direction:column;justify-content:center;background:radial-gradient(circle at 85% 20%,color-mix(in srgb,var(--r) 30%,transparent),transparent 60%),#102B4C;border:1px solid #ffffff1f;box-shadow:0 30px 60px #0007;transition:background .6s}
@@ -21,17 +20,16 @@ main{max-width:1280px;margin:auto;padding:16px}
 .kart{--r:#F2B134;break-inside:avoid;margin-bottom:18px;padding:22px;border-radius:20px;background:#F7F3E8;color:#14233A;border-top:9px solid var(--r);box-shadow:0 14px 30px #0006;animation:gel .7s both;transition:transform .25s}
 .kart:hover{transform:translateY(-6px) rotate(-1deg)}@keyframes gel{from{opacity:0;transform:translateY(30px)}}
 .kart h2{font:800 34px/1.1 A,serif;overflow-wrap:anywhere}.kart p{font:italic 400 19px/1.4 A,serif;margin:8px 0 18px;overflow-wrap:anywhere}
-.kart[hidden]{display:none}#suz{font:inherit;color:#F7F3E8;background:#102B4C;border:1px solid #ffffff33;border-radius:99px;padding:8px 14px;margin:4px;max-width:100%}
-header{padding:14px 58px 0}h1{font-size:clamp(21px,5.6vw,56px)}header p{font-size:14px}nav{margin-top:8px}nav a,nav button{margin:3px;padding:6px 16px}#suz{padding:6px 12px;margin:3px}
+.kart[hidden]{display:none}#suz{background:#102B4C;max-width:100%}
 .bilgi{padding:0 16px 40px;opacity:.85}
 main{padding:10px 16px}#sahne{min-height:0;padding:clamp(20px,4vw,44px)}#sk{font-size:clamp(36px,7vw,92px)}#sa{font-size:clamp(19px,2.4vw,30px);margin:8px 0 14px}
-@media(max-width:699px){header{padding:14px 48px 0}header p{font-size:13px;line-height:1.35;margin-top:4px}header>p+nav{margin-top:10px}header nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px -40px 0;padding:0 4px}nav a,#suz{margin:0}nav a{padding:6px 11px;font-size:14px}#suz{order:1;width:100%;max-width:340px}header nav button{display:none}}
+@media(max-width:699px){.araclar button{display:none}}
 #sayfa{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:14px 0 46px}#sayfa[hidden]{display:none}
 #sayfa button{min-width:42px;height:44px;padding:0 10px;border:1px solid #ffffff33;border-radius:14px;background:#102B4C;color:#F7F3E8;font:inherit;font-size:18px;cursor:pointer}#sayfa button:hover{border-color:#F2B134}
 #sayfa button[aria-current]{background:#F2B134;border-color:#F2B134;color:#081A30;font-weight:700}#sayfa button:disabled{opacity:.35;cursor:default}#duvar{scroll-margin-top:16px}
 .bos{text-align:center;padding:40px}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
-<?= yetkili() ?><header><h1><a href="vitrin.php" style="color:inherit;text-decoration:none">Dijital Mesleki Sözlük Dizini</a></h1><p><?= h(OKUL) ?> · Dilimizin Zenginlikleri</p><nav><?= alansecimi() ?><a href="index.php">Kelime ekle</a><a href="dizin.php">Dizin</a><a href="zirve.php">🏆 Zirve</a><a href="oyun.php">🎮 Oyna-Öğren</a><a href="tv.php">TV ekranı</a><button onclick="document.documentElement.requestFullscreen()">Tam ekran</button></nav><?= bilgi() ?></header>
+<?= serit() ?><div class="araclar"><?= alansecimi() ?><a href="tv.php">TV ekranı</a><button onclick="document.documentElement.requestFullscreen()">Tam ekran</button></div>
 <main>
 <?php if (!$v) echo '<p class="bos">Vitrin ilk kelimeyi bekliyor.</p>'; else { ?>
 <p class="bos" id="yok" hidden>Bu alanda henüz kelime yok.</p>
@@ -61,4 +59,4 @@ sayfala();sabitle();kur()}
 $("suz").onchange=()=>{S=1;history.replaceState(null,"",location.pathname);suz()};suz();document.fonts.ready.then(sabitle);let G=innerWidth;addEventListener("resize",()=>{if(innerWidth!==G){G=innerWidth;sabitle()}});kur();
 </script>
 <?php } ?>
-</main><?= surum() ?></body></html>
+<?= bilgi() ?></main><?= surum() ?></body></html>

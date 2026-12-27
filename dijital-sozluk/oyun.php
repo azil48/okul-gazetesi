@@ -59,6 +59,7 @@ button:disabled{opacity:.35}button.ana{background:var(--r);color:#08101c;border:
 button.sec{background:var(--r);color:#08101c;border-color:#fff}button.d{background:#1f9d55;border-color:#7dffb0}button.y{background:#b3362b;border-color:#ff9c91}
 .iki{display:grid;grid-template-columns:1fr 1fr;gap:8px}.iki button{min-height:56px;overflow-wrap:anywhere}
 .kart{display:block;width:100%;text-align:left;padding:14px}.kart b{display:block;font-size:19px;color:var(--r)}.kart span{font-weight:400;font-size:14px;opacity:.85}
+body:has(#m .ust) .serit{display:none}
 .ust{display:flex;justify-content:space-between;align-items:center;font-weight:800}
 .soru{background:#ffffff14;border-radius:12px;padding:11px;line-height:1.4;min-height:80px;text-align:left}
 canvas{width:100%;border-radius:16px;background:#00000040;display:block}
@@ -80,7 +81,7 @@ ol{padding-left:26px;line-height:1.8}
 .takim{display:flex;flex-direction:column;gap:8px;border-radius:16px;padding:10px;background:#12365c}.takim+.takim{background:#4a2448}
 .takim button{flex:1;min-height:52px;font-size:clamp(15px,2.2vw,26px)}
 @media print{body{background:#fff!important;color:#000}body *{color:#000!important}.yok{display:none!important}.izgara input{border:1px solid #000;color:transparent!important}}
-</style></head><body><main id="m"></main>
+</style></head><body><?= serit() ?><main id="m"></main>
 <script>
 const V=<?= $json((object)$veri) ?>, SIRA=<?= $json((object)$sira) ?>, EK=<?= $json((object)$ek) ?>, OYUN=<?= $json(OYUNLAR) ?>, SINIF=<?= $json(array_map(fn($a) => array_values(array_filter(siniflar(), fn($s) => sinifalani($s) === $a)), ACIK)) ?>;
 const ACIKLAMA={kule:"Anlamı oku, terimi bul, kuleni yükselt. 60 saniye.",devre:"Terimleri anlamlarına bağla, lambayı yak.",yagmur:"Düşen terimlerden doğrusunu yere değmeden yakala.",resim:"Her doğru cevap gizli resmin bir parçasını açar.",bulmaca:"Anlamlardan terimleri bul, kareleri doldur.",kosu:"Koş, engelden atla, doğru terimin kapısından geç. 12 kapıda okula ulaş."};
