@@ -52,6 +52,21 @@ body.oyunda>.serit,body.oyunda>.yetki,body.oyunda>div{display:none!important}bod
 .tb .satir button{width:auto;min-width:84px;min-height:44px;font-size:15px;padding:6px 8px;color:#fff;background:#66758a;border:0}.tb .satir button.d{background:#1f8a4c}.tb .satir button.y{background:#b3362b}.tb .satir button.p{background:#7a5a12}
 .uyari{background:#FFE3A3;color:#3b2a00;border-radius:10px;padding:8px 12px;text-align:center;font-weight:600}
 @media(max-height:760px){.oyun{gap:8px}.oyun .kart{padding:10px}.oyun .kart li{font-size:clamp(18px,min(5.5vw,3.9vh),44px);line-height:1.3}.oyun .kart .hedef{margin:2px 0 4px;padding-bottom:4px}.tb.oyun .uc button{min-height:clamp(56px,11vh,100px)}.tb.oyun .iki button{min-height:44px}.oyun .sure{font-size:clamp(30px,6vh,56px)}.oyun .kart summary{padding:4px 0}}
+#baski{display:none}
+@media print{
+@page{size:A4 portrait;margin:8mm}
+html,body{background:#fff!important;margin:0!important;padding:0!important;min-height:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body>*:not(#baski){display:none!important}#baski{display:block!important;font-family:system-ui,Arial,sans-serif;color:#14233A}
+#baski section{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,91mm);height:273mm;break-after:page;overflow:hidden}
+#baski section:last-child{break-after:auto}
+#baski article{border:1px dashed #777;padding:2.5mm;text-align:center;overflow:hidden;box-sizing:border-box;display:flex;flex-direction:column;min-width:0}
+#baski header{display:flex;align-items:center;gap:1.5mm;text-align:left;font-size:6.5pt;line-height:1.2;border-bottom:1.5px solid #E8A93B;padding-bottom:1.5mm}
+#baski header img{width:11mm;height:11mm;border-radius:50%;flex:none}#baski header b{display:block}
+#baski small{font-size:7pt;color:#0B6E75;font-weight:700;margin-top:1mm}
+#baski h4{margin:1mm 0;font:700 14pt/1.15 Georgia,serif;background:#0E2A47;color:#fff;border-radius:2mm;padding:1.5mm 1mm;overflow-wrap:anywhere}
+#baski ul{list-style:none;margin:0;padding:0;color:#9B2C22;font-weight:700;font-size:10.5pt;line-height:1.45}
+#baski p{margin:auto 0 0;font-size:7pt;line-height:1.25;color:#33425A;border-top:1px solid #ddd;padding-top:1mm}
+}
 </style>
 <div class="tb" id="t"><noscript><p>Bu oyun için tarayıcıda JavaScript açık olmalı.</p></noscript></div>
 <script>
@@ -60,6 +75,8 @@ const RENK = ['#0B6E75','#8a2f5e','#9a5b0b','#3b4fa8'];
 const TAKIM = ['Nilüfer','Lale','Erguvan','Çınar'];
 const HEPSI = Object.entries(KART).flatMap(([k, l]) => l.map(c => ({ k, h: c[0], y: c[1], a: c[2] })));
 const t = document.getElementById('t');
+const AMBLEM = <?= json_encode(LOGO) ?>;
+const OKULADI = <?= json_encode(OKUL, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const karistir = l => { for (let i = l.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [l[i], l[j]] = [l[j], l[i]]; } return l; };
 function sakla(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
@@ -121,6 +138,11 @@ function kurulum(uyari) {
     <li>El kol hareketi, ses taklidi ve “şununla kafiyeli” demek yasaktır.</li>
     <li>Anlatan, kelimeyi bilmiyorsa <b>Anlamı</b>na dokunup öğrenebilir ya da pas geçer.</li></ol>
     <p><b>Tek başına çalışmak isteyen:</b> Tabu takım oyunudur. Yalnızken kartın “Anlamı” bölümünden kelime öğrenebilir, bireysel yarışmak için <b>Oyna-Öğren</b> oyunlarını açabilirsiniz.</p></details></div>
+  <div class="kutu"><h3>🖨️ Kartları yazdır</h3>
+    <label>Kaç kart?<select id="adet"><option value="18">18 kart (2 sayfa)</option><option value="45" selected>45 kart (5 sayfa)</option><option value="90">90 kart (10 sayfa)</option><option value="0">Seçili kategorilerin tümü</option></select></label>
+    <label class="sec"><input type="checkbox" id="anlamli" checked>Kartta anlam da yazsın</label>
+    <button type="button" class="ana" id="yazdir">Yazdır / PDF kaydet</button>
+    <small>Yukarıda seçili kategorilerden rastgele kart basılır. A4’e 9 kart sığar; kesik çizgilerden kesin.</small></div>
   <button type="button" id="sifirla">Görülen kartları sıfırla (${gorulen.size})</button>`, false);
   const kisi = document.getElementById('kisi');
   const sayi = () => Math.min(60, Math.max(4, parseInt(kisi.value, 10) || 4));
@@ -136,6 +158,11 @@ function kurulum(uyari) {
   bagla('cok', () => { kisi.value = sayi() + 1; kisi.onchange(); });
   ['takim','sure','pas','bitis','puan','tur','ceza'].forEach(k => document.getElementById(k).onchange = e => { A[k] = k === 'bitis' ? e.target.value : +e.target.value; bitis(); });
   isimCiz(); bitis();
+  bagla('yazdir', () => {
+    const kat = [...t.querySelectorAll('[name=kat]:checked')].map(e => e.value);
+    if (!kat.length) return alert('En az bir kategori seç.');
+    yazdir(kat, +document.getElementById('adet').value, document.getElementById('anlamli').checked);
+  });
   bagla('sifirla', () => { gorulen.clear(); gorulenYaz(); document.getElementById('sifirla').textContent = 'Görülen kartları sıfırla (0)'; });
   bagla('basla', () => {
     A.kisi = sayi(); A.kat = [...t.querySelectorAll('[name=kat]:checked')].map(e => e.value);
@@ -143,6 +170,18 @@ function kurulum(uyari) {
     if (A.kisi < A.takim * 2) return kurulum(`${A.takim} takım için en az ${A.takim * 2} kişi gerekir (her takımda bir anlatan, bir tahmin eden).`);
     sakla('tabu-ayar', A); takimKur();
   });
+}
+
+function yazdir(kat, adet, anlamli) {
+  let l = karistir(HEPSI.filter(c => kat.includes(c.k)));
+  if (adet) l = l.slice(0, adet);
+  let y = document.getElementById('baski');
+  if (!y) { y = document.createElement('div'); y.id = 'baski'; document.body.appendChild(y); }
+  let html = '';
+  for (let i = 0; i < l.length; i += 9) html += `<section>${l.slice(i, i + 9).map(c => `<article><header><img src="${AMBLEM}" alt=""><span><b>${esc(OKULADI)}</b>Dilimizin Zenginlikleri · TABU</span></header><small>${esc(c.k)}</small><h4>${esc(c.h)}</h4><ul>${c.y.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${anlamli ? `<p>${esc(c.a)}</p>` : ''}</article>`).join('')}</section>`;
+  y.innerHTML = html;
+  const resimler = [...y.querySelectorAll('img')];
+  Promise.all(resimler.map(r => r.decode().catch(() => {}))).then(() => window.print());
 }
 
 function takimKur() {
