@@ -80,6 +80,11 @@ if ($t && $post && hash_equals($t, (string)($_POST['t'] ?? '')) && isset($_POST[
   }, SKOR);
   header('Location: yonetim.php'); exit;
 }
+if ($t && $post && hash_equals($t, (string)($_POST['t'] ?? '')) && isset($_POST['sec'])) { // işaretlenenleri toplu onayla
+  $sec = array_flip(array_filter((array)$_POST['sec'], 'is_string'));
+  degistir(function ($v) use ($sec) { foreach ($v as $i => $r) if (isset($sec[$r['id']])) $v[$i]['onay'] = true; return $v; });
+  header('Location: yonetim.php'); exit;
+}
 if ($t && $post && hash_equals($t, (string)($_POST['t'] ?? ''))) {
   $id = (string)($_POST['id'] ?? ''); $is = $_POST['is'] ?? '';
   degistir(function ($v) use ($id, $is) {
@@ -128,26 +133,32 @@ if (!$t) {
     echo '</div>';
   }
   if ($l) echo '<div class="kutu"><b>Kelime düzenleme</b><br><small>Kelimeyi, anlamını ya da sınıfını değiştirip altındaki kaydet düğmesine basın.</small><input type="search" id="ara" placeholder="Kelime veya öğrenci ara" autocomplete="off"></div>
-<script>addEventListener("DOMContentLoaded",()=>{const k=t=>t.toLocaleLowerCase("tr"),F=[...document.querySelectorAll("form")].filter(f=>f.querySelector("[name=kelime]"));
-document.getElementById("ara").oninput=e=>{const a=k(e.target.value.trim());F.forEach(f=>{f.hidden=!!a&&!k(f.querySelector("[name=kelime]").value+" "+f.querySelector("b").textContent).includes(a)})}})</script>';
+<script>addEventListener("DOMContentLoaded",()=>{const k=t=>t.toLocaleLowerCase("tr");
+document.getElementById("ara").oninput=e=>{const a=k(e.target.value.trim());document.querySelectorAll("tr.kayit").forEach(r=>{r.hidden=!!a&&!k(r.cells[1].querySelector("b").textContent+" "+r.querySelector(".kim").textContent).includes(a)});if(a)document.querySelectorAll(".sinifkutu").forEach(d=>d.open=!!d.querySelector("tr.kayit:not([hidden])"))}})</script>';
   $g = gonderenler($l);
   $sinifi = fn($r) => mb_strtoupper(strtr(sade($r['sinif']), ['i'=>'İ','ı'=>'I']), 'UTF-8');
   $grup = []; foreach ($l as $r) $grup[$sinifi($r)][] = $r;
   uksort($grup, 'strnatcmp');
+  $tumBekleyen = count(array_filter($l, fn($r) => !$r['onay']));
+  if ($l) echo '<style>.onayt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px}.onayt th{text-align:left;font-size:12px;color:#55657a;padding:4px 6px}.onayt td{border-top:1px solid #d5cfc0;padding:8px 6px;vertical-align:top;overflow-wrap:anywhere}.onayt .tik{width:38px;text-align:center;font-size:18px}.onayt .tik input{width:22px;height:22px;margin:0}.onayt .tik b{color:#1f8a4c}.onayt tr.bek{background:#fff3cf}.onayt summary{cursor:pointer;color:#0B6E75;font-size:13px;margin-top:4px}</style>
+<form method="post" id="toplu" class="kutu"><b>'.count($l).' kelime · '.(count($l)-$tumBekleyen).' onaylı ✔ · '.$tumBekleyen.' bekliyor</b><input type="hidden" name="t" value="'.h($t).'">'.($tumBekleyen ? '<label style="display:block;margin:8px 0"><input type="checkbox" id="hepsi" style="width:auto"> Bekleyenlerin hepsini seç</label><button>Seçilenleri onayla ve yayınla</button>' : '').'</form>';
   foreach ($grup as $sn => $kayitlar) {
     $bekleyen = count(array_filter($kayitlar, fn($r) => !$r['onay']));
-    echo '<details open><summary class="bolum" style="font-size:20px;font-weight:700;cursor:pointer">'.h($kayitlar[0]['sinif']).' · '.$bekleyen.' bekliyor, '.(count($kayitlar)-$bekleyen).' yayında</summary>';
+    usort($kayitlar, fn($a,$b) => $a['onay'] <=> $b['onay']);
+    echo '<details class="kutu sinifkutu"'.($bekleyen ? ' open' : '').'><summary style="font-size:19px;font-weight:700;cursor:pointer">'.h($kayitlar[0]['sinif']).' · '.$bekleyen.' bekliyor, '.(count($kayitlar)-$bekleyen).' onaylı</summary><table class="onayt"><tr><th class="tik">✔</th><th>Kelime ve anlamı</th></tr>';
     foreach ($kayitlar as $r) {
       $diger = $g[sade($r['kelime'])]; unset($diger[ogrenci($r)]);
-      echo '<form method="post" class="kutu"><small><b>'.h($r['ad'].' '.$r['soyad']).'</b> · '.h($r['alan']).' · '.($r['onay']?'✅ Yayında':'⏳ Bekliyor').'</small>';
-      if ($diger) echo '<div style="background:#FFE3A3;border-radius:8px;padding:8px;margin:6px 0">⚠ Aynı kelimeyi gönderen: '.h(implode(', ', $diger)).'</div>';
+      echo '<tr class="kayit'.($r['onay']?'':' bek').'"><td class="tik">'.($r['onay'] ? '<b title="Onaylı">✔</b>' : '<input type="checkbox" form="toplu" name="sec[]" value="'.h($r['id']).'" aria-label="Seç">').'</td><td><b>'.h($r['kelime']).'</b><br>'.h($r['anlam']).'<br><small class="kim">'.h($r['ad'].' '.$r['soyad']).'</small>';
+      if ($diger) echo '<div style="background:#FFE3A3;border-radius:8px;padding:6px;margin:4px 0">⚠ Aynı kelimeyi gönderen: '.h(implode(', ', $diger)).'</div>';
+      echo '<details><summary>Düzenle</summary><form method="post"><small><b>'.h($r['ad'].' '.$r['soyad']).'</b> · '.h($r['alan']).' · '.($r['onay']?'✅ Yayında':'⏳ Bekliyor').'</small>';
       echo '<select name="sinif"><option value="">Sınıf: '.h($r['sinif']).' (değiştirme)</option>';
       foreach ([9,10,11,12] as $d) foreach (['AMP-A','AMP-B','AMP-C','AMP-D','AMP-E','ATP-A'] as $sb) echo '<option'.($r['sinif']==="$d-$sb"?' selected':'').">$d-$sb</option>";
       echo '</select><input name="kelime" value="'.h($r['kelime']).'"><textarea name="anlam">'.h($r['anlam']).'</textarea><input type="hidden" name="id" value="'.h($r['id']).'"><input type="hidden" name="t" value="'.h($t).'">
-<button name="is" value="onay">'.($r['onay']?'Düzeltmeyi kaydet':'Onayla ve yayınla').'</button>'.($r['onay']?'<button name="is" value="gizle" style="background:#24476E">Yayından kaldır</button>':'').'<button name="is" value="sil" style="background:#A23B1E" onclick="return confirm(\'Silinsin mi?\')">Sil</button></form>';
+<button name="is" value="onay">'.($r['onay']?'Düzeltmeyi kaydet':'Onayla ve yayınla').'</button>'.($r['onay']?'<button name="is" value="gizle" style="background:#24476E">Yayından kaldır</button>':'').'<button name="is" value="sil" style="background:#A23B1E" onclick="return confirm(\'Silinsin mi?\')">Sil</button></form></details></td></tr>';
     }
-    echo '</details>';
+    echo '</table></details>';
   }
+  if ($l) echo '<script>var h=document.getElementById("hepsi");if(h)h.onchange=()=>document.querySelectorAll(\'input[name="sec[]"]\').forEach(c=>c.checked=h.checked)</script>';
   if (!$l) echo '<div class="kutu">Henüz kayıt yok.</div>';
 }
 alt();
