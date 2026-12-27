@@ -69,6 +69,17 @@ $t = $_SESSION['giris'] ?? '';
 if ($t && $post && hash_equals($t, (string)($_POST['t'] ?? '')) && isset($_POST['cikis'])) {
   $_SESSION = []; session_destroy(); hatirla_cerezi('', 1); header('Location: yonetim.php'); exit;
 }
+if ($t && $post && hash_equals($t, (string)($_POST['t'] ?? '')) && isset($_POST['skor'])) {
+  $id = (string)$_POST['skor']; $is = $_POST['is'] ?? '';
+  degistir(function ($v) use ($id, $is) {
+    foreach ($v as $i => $r) if ($r['id'] === $id) { if ($is === 'sil') unset($v[$i]); else $v[$i]['onay'] = true; }
+    if ($is === 'onay') { // aynı öğrencinin aynı oyundaki eski, düşük onaylı sonucu kaldırılır
+      $en = []; foreach ($v as $i => $r) if ($r['onay']) { $k = ogrenci($r).'|'.$r['oyun'].'|'.$r['alan']; if (!isset($en[$k])) $en[$k] = $i; else { $j = $en[$k]; if ($r['puan'] > $v[$j]['puan']) { unset($v[$j]); $en[$k] = $i; } else unset($v[$i]); } }
+    }
+    return $v;
+  }, SKOR);
+  header('Location: yonetim.php'); exit;
+}
 if ($t && $post && hash_equals($t, (string)($_POST['t'] ?? ''))) {
   $id = (string)($_POST['id'] ?? ''); $is = $_POST['is'] ?? '';
   degistir(function ($v) use ($id, $is) {
@@ -98,6 +109,14 @@ if (!$t) {
 } else {
   $l = oku(); usort($l, fn($a,$b) => $a['onay'] <=> $b['onay']);
   echo '<div class="kutu"><a href="?indir=1">Tüm kayıtları Excel için indir</a><br><a href="?tv=1">TV dosyasını indir</a><br><small>'.($ozetli ? '🔒 Parola korumalı saklanıyor.' : '⚠ Parola ayar.php içinde hâlâ düz yazı. Sayfayı yenileyin; yazı değişmezse dosyanın yazma iznini kontrol edin.').'</small><form method="post"><input type="hidden" name="t" value="'.h($t).'"><button name="cikis" value="1" style="background:#24476E">Çıkış yap</button></form></div>';
+  $skor = oku(SKOR);
+  if ($skor) {
+    usort($skor, fn($a,$b) => [$a['onay'],$a['oyun'],-$a['puan']] <=> [$b['onay'],$b['oyun'],-$b['puan']]);
+    $bek = count(array_filter($skor, fn($r) => !$r['onay']));
+    echo '<details class="kutu"'.($bek ? ' open' : '').'><summary style="font-weight:700">Oyun sonuçları · '.$bek.' bekliyor, '.(count($skor)-$bek).' yayında</summary>';
+    foreach ($skor as $r) echo '<form method="post" style="border-top:1px solid #9AA5B4;padding:8px 0"><small>'.($r['onay']?'✅':'⏳').' <b>'.h($r['ad'].' '.$r['soyad']).'</b> · '.h($r['sinif']).' · '.h(OYUNLAR[$r['oyun']] ?? $r['oyun']).' ('.h($r['alan']).') · <b>'.(int)$r['puan'].' puan</b></small><input type="hidden" name="t" value="'.h($t).'"><input type="hidden" name="skor" value="'.h($r['id']).'">'.($r['onay']?'':'<button name="is" value="onay">Onayla ve sıralamaya al</button>').'<button name="is" value="sil" style="background:#A23B1E">Sil</button></form>';
+    echo '</details>';
+  }
   $sira = siralama($l);
   if ($sira) {
     echo '<div class="kutu"><h2>En çok kelime gönderenler</h2><small>Sınıf sınıf; aynı kelime bir kez sayılır. Önce onaylı sayısına göre sıralanır.</small>';

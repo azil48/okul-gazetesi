@@ -1,6 +1,6 @@
 <?php
 require __DIR__.'/ayar.php';
-const SURUM = '4.4'; // sitede her güncellemede artırılır
+const SURUM = '4.5'; // sitede her güncellemede artırılır
 function surum() { return '<div style="position:fixed;right:10px;bottom:8px;font:700 13px system-ui,sans-serif;letter-spacing:.06em;color:#AEBBC9;background:#081A30cc;padding:3px 8px;border-radius:6px">Sürüm '.SURUM.'</div>'; }
 
 const BILGI = 'Bu projede yer alan terim anlamlı kelimeler, öğrencilerimiz tarafından “Dilimizin Zenginlikleri Dijital Sözlük Çalışması” faaliyeti kapsamında girilmiştir.';
@@ -43,16 +43,19 @@ const DOSYA = __DIR__.'/veri/kayitlar.php'; // ilk satır doğrudan açılmayı 
 
 function h($x) { return htmlspecialchars((string)$x, ENT_QUOTES, 'UTF-8'); }
 
-function oku() {
-  if (!is_file(DOSYA)) return [];
-  $f = fopen(DOSYA, 'r'); flock($f, LOCK_SH);
+const SKOR = __DIR__.'/veri/skorlar.php'; // oyun sonuçları; onaylanmadan sitede görünmez
+const OYUNLAR = ['kule'=>'Atölyeni İnşa Et', 'devre'=>'Devreyi Tamamla', 'yagmur'=>'Kelime Yağmuru', 'resim'=>'Gizli Resim', 'bulmaca'=>'Bulmaca'];
+
+function oku($dosya = DOSYA) {
+  if (!is_file($dosya)) return [];
+  $f = fopen($dosya, 'r'); flock($f, LOCK_SH);
   $t = stream_get_contents($f); flock($f, LOCK_UN); fclose($f);
   return json_decode((string)substr($t, strpos($t, "\n") + 1), true) ?: [];
 }
 
 // Dosyayı kilitleyip $is fonksiyonuyla günceller.
-function degistir(callable $is) {
-  $f = fopen(DOSYA, 'c+');
+function degistir(callable $is, $dosya = DOSYA) {
+  $f = fopen($dosya, 'c+');
   if (!$f || !flock($f, LOCK_EX)) { http_response_code(500); exit('Kayıt dosyası açılamadı. veri klasörünün yazma iznini kontrol edin.'); }
   $t = stream_get_contents($f);
   $v = $t === '' ? [] : json_decode(substr($t, strpos($t, "\n") + 1), true);
@@ -83,7 +86,7 @@ main{max-width:720px;margin:auto;padding:0 12px 40px}.kutu{background:#F7F3E8;bo
 input,textarea,select,button{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px;margin:5px 0;border:1px solid #9AA5B4;border-radius:8px;background:#fff}
 button{background:#0B6E75;color:#fff;border:0;font-weight:600}nav{text-align:center;margin-top:10px}nav a{color:#fff;margin:0 8px;display:inline-block;white-space:nowrap}
 h2{margin:0 0 4px;color:#0B6E75;font-size:21px}small{color:#4A5A70}.harf a{display:inline-block;padding:6px 10px;font-weight:700;color:#0B6E75}.bolum{color:#E8A93B;margin:18px 4px 8px}
-</style></head><body>'.yetkili().'<header><h1><a href="vitrin.php" style="color:inherit;text-decoration:none">Dijital Mesleki Sözlük Dizini</a></h1><div>'.h(OKUL).' · Dilimizin Zenginlikleri</div><nav><a href="index.php">Kelime ekle</a><a href="dizin.php">Dizin</a><a href="vitrin.php">Vitrin</a><a href="zirve.php">Zirve</a></nav>'.bilgi().'</header><main>';
+</style></head><body>'.yetkili().'<header><h1><a href="vitrin.php" style="color:inherit;text-decoration:none">Dijital Mesleki Sözlük Dizini</a></h1><div>'.h(OKUL).' · Dilimizin Zenginlikleri</div><nav><a href="index.php">Kelime ekle</a><a href="dizin.php">Dizin</a><a href="vitrin.php">Vitrin</a><a href="zirve.php">Zirve</a><a href="oyun.php">Oyunlar</a></nav>'.bilgi().'</header><main>';
 }
 function alt() { echo '</main>'.surum().'</body></html>'; }
 
