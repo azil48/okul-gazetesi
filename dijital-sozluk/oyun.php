@@ -93,7 +93,12 @@ let alan="", nesil=0, K=[], mod=hatirla("oy-mod")=="kapsamli"?"kapsamli":"";
 function ipucu(c,n=170){let t=c[1];c[0].split(/[\s()\/]+/).filter(w=>w.length>2).forEach(w=>{t=t.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"[\\p{L}]*","giu"),"•••")});
 return (t.length>n?t.slice(0,t.lastIndexOf(" ",n))+"…":t)+(c[2]?" (ek terim)":"")}
 const secenek=c=>kar([c,...kar(K.filter(x=>x!==c)).slice(0,3)]);
-function deste(){let d=[];return()=>{if(!d.length)d=kar(K);return d.pop()}}
+// Çıkan terimler cihazda tutulur: hepsi bir kez çıkmadan aynı terim yeniden sorulmaz (oyunlar ve turlar arasında).
+let yedek={};
+const anahtar=()=>"oy-g-"+alan+mod;
+function gorulen(){try{const g=JSON.parse(hatirla(anahtar())||"null");if(Array.isArray(g))return g}catch(e){}return yedek[anahtar()]||[]}
+function isaretle(t){let g=gorulen().filter(x=>x!==t);g.push(t);if(g.length>=K.length)g=[t];yedek[anahtar()]=g;hatirla(anahtar(),JSON.stringify(g))}
+function deste(){let d=[];return()=>{if(!d.length){const g=new Set(gorulen());d=kar(K.filter(c=>g.has(c[0]))).concat(kar(K.filter(c=>!g.has(c[0]))))}const c=d.pop();isaretle(c[0]);return c}}
 function ekran(html){m.innerHTML=html}
 function dugme(el,f){el&&(el.onclick=f)}
 function bas(){nesil++;document.body.dataset.alan=alan="";
@@ -216,19 +221,19 @@ if(can<=0||kapi>=12){document.onkeydown=null;return bitir(puan+(can>0?can*20:0))
 yeni();requestAnimationFrame(ciz)}
 
 // Çengel bulmaca: tek kelimelik, yalnız harflerden oluşan terimler kesiştirilir.
-function yerlestir(){const aday=K.filter(c=>/^[\p{L}]{3,11}$/u.test(c[0]));let en=null;
+function yerlestir(){const eski=new Set(gorulen());const aday=K.filter(c=>/^[\p{L}]{3,11}$/u.test(c[0]));let en=null;
 for(let deneme=0;deneme<60;deneme++){const g={},l=[];
-for(const c of kar(aday)){if(l.length>=8)break;const w=buyuk(c[0]);let yer=null;
+for(const c of kar(aday).sort((a,b)=>eski.has(a[0])-eski.has(b[0]))){if(l.length>=8)break;const w=buyuk(c[0]);let yer=null;
 if(!l.length)yer=[0,0,0];else{const olas=[];for(const k in g){const[x,y]=k.split(",").map(Number);for(let i=0;i<w.length;i++){if(w[i]!==g[k].h)continue;for(const d of[0,1]){const x0=d?x:x-i,y0=d?y-i:y;if(uyar(g,w,x0,y0,d,l))olas.push([x0,y0,d])}}}
 yer=olas.length?olas[Math.random()*olas.length|0]:null}
 if(!yer)continue;const[x0,y0,d]=yer;for(let i=0;i<w.length;i++){const k=(x0+(d?0:i))+","+(y0+(d?i:0));(g[k]=g[k]||{h:w[i],d:[]}).d.push(d)}l.push({w,x:x0,y:y0,d,c})}
 const xs=Object.keys(g).map(k=>+k.split(",")[0]),ys=Object.keys(g).map(k=>+k.split(",")[1]),en_=Math.max(...xs)-Math.min(...xs)+1,boy=Math.max(...ys)-Math.min(...ys)+1;
-const deger=l.length*100-en_*8-boy;if(en_<=13&&(!en||deger>en.deger))en={g,l,deger,x0:Math.min(...xs),y0:Math.min(...ys),en:en_,boy}}
+const deger=l.length*100-en_*8-boy+l.filter(o=>!eski.has(o.c[0])).length*30;if(en_<=13&&(!en||deger>en.deger))en={g,l,deger,x0:Math.min(...xs),y0:Math.min(...ys),en:en_,boy}}
 return en}
 function uyar(g,w,x,y,d,l){const al=(a,b)=>g[a+","+b];if(al(x-(d?0:1),y-(d?1:0))||al(x+(d?0:w.length),y+(d?w.length:0)))return false;let kes=0;
 for(let i=0;i<w.length;i++){const a=x+(d?0:i),b=y+(d?i:0),h=al(a,b);if(h){if(h.h!==w[i]||h.d.includes(d))return false;kes++}else if(al(a+(d?1:0),b+(d?0:1))||al(a-(d?1:0),b-(d?0:1)))return false}
 return kes>0&&kes<w.length&&!l.some(o=>o.w===w)}
-function bulmaca(bitir){const B=yerlestir(),n=nesil,t0=Date.now();if(!B){menu();return}
+function bulmaca(bitir){const B=yerlestir(),n=nesil,t0=Date.now();if(!B){menu();return}B.l.forEach(w=>isaretle(w.c[0]));
 const sl=[...B.l].sort((a,b)=>a.y-b.y||a.x-b.x),no={};let s=0;sl.forEach(w=>{const k=w.x+","+w.y;no[k]=no[k]||++s;w.no=no[k]});
 let h="";for(let y=0;y<B.boy;y++)for(let x=0;x<B.en;x++){const k=(x+B.x0)+","+(y+B.y0);h+=B.g[k]?`<div>${no[k]?`<small>${no[k]}</small>`:""}<input maxlength="1" data-k="${k}" autocomplete="off"></div>`:"<span></span>"}
 const liste=(d,a)=>`<b>${a}</b><ul class="ipuc" style="list-style:none;padding:0">${sl.filter(w=>w.d==d).map(w=>`<li><b>${w.no}.</b> ${esc(ipucu(w.c,120))} (${w.w.length})</li>`).join("")}</ul>`;
