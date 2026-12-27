@@ -814,7 +814,7 @@ return [
 ['Demonte Mobilya','Sökülüp yeniden kurulabilecek biçimde üretilen mobilyadır.'],
 ['Ankastre','Cihazın mobilya içine gömülerek yerleştirilmesidir.'],
 ['Montaj','Parçaların birleştirilerek ürünün kurulmasıdır.'],
-['Alıştırma','Birbirine takılacak parçaların istenen boşluk veya sıkılığı verecek biçimde işlenmesidir.'],
+['Alıştırma','Parçaların yerine tam uyması için yapılan son düzeltmedir.'],
 ['Prototip','Seri üretimden önce denemek için yapılan ilk örnektir.'],
 ['Şablon','Aynı biçimi tekrar tekrar çizmeye veya kesmeye yarayan kalıptır.'],
 ['Seri Üretim','Aynı ürünün makinelerle çok sayıda yapılmasıdır.'],
