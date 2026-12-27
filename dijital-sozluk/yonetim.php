@@ -74,7 +74,7 @@ if ($t && $post && hash_equals($t, (string)($_POST['t'] ?? '')) && isset($_POST[
   degistir(function ($v) use ($id, $is) {
     foreach ($v as $i => $r) if ($r['id'] === $id) { if ($is === 'sil') unset($v[$i]); else $v[$i]['onay'] = true; }
     if ($is === 'onay') { // aynı öğrencinin aynı oyundaki eski, düşük onaylı sonucu kaldırılır
-      $en = []; foreach ($v as $i => $r) if ($r['onay']) { $k = ogrenci($r).'|'.$r['oyun'].'|'.$r['alan']; if (!isset($en[$k])) $en[$k] = $i; else { $j = $en[$k]; if ($r['puan'] > $v[$j]['puan']) { unset($v[$j]); $en[$k] = $i; } else unset($v[$i]); } }
+      $en = []; foreach ($v as $i => $r) if ($r['onay']) { $k = ogrenci($r).'|'.$r['oyun'].'|'.$r['alan'].'|'.($r['mod'] ?? ''); if (!isset($en[$k])) $en[$k] = $i; else { $j = $en[$k]; if ($r['puan'] > $v[$j]['puan']) { unset($v[$j]); $en[$k] = $i; } else unset($v[$i]); } }
     }
     return $v;
   }, SKOR);
@@ -114,7 +114,7 @@ if (!$t) {
     usort($skor, fn($a,$b) => [$a['onay'],$a['oyun'],-$a['puan']] <=> [$b['onay'],$b['oyun'],-$b['puan']]);
     $bek = count(array_filter($skor, fn($r) => !$r['onay']));
     echo '<details class="kutu"'.($bek ? ' open' : '').'><summary style="font-weight:700">Oyun sonuçları · '.$bek.' bekliyor, '.(count($skor)-$bek).' yayında</summary>';
-    foreach ($skor as $r) echo '<form method="post" style="border-top:1px solid #9AA5B4;padding:8px 0"><small>'.($r['onay']?'✅':'⏳').' <b>'.h($r['ad'].' '.$r['soyad']).'</b> · '.h($r['sinif']).' · '.h(OYUNLAR[$r['oyun']] ?? $r['oyun']).' ('.h($r['alan']).') · <b>'.(int)$r['puan'].' puan</b></small><input type="hidden" name="t" value="'.h($t).'"><input type="hidden" name="skor" value="'.h($r['id']).'">'.($r['onay']?'':'<button name="is" value="onay">Onayla ve sıralamaya al</button>').'<button name="is" value="sil" style="background:#A23B1E">Sil</button></form>';
+    foreach ($skor as $r) echo '<form method="post" style="border-top:1px solid #9AA5B4;padding:8px 0"><small>'.($r['onay']?'✅':'⏳').' <b>'.h($r['ad'].' '.$r['soyad']).'</b> · '.h($r['sinif']).' · '.h(OYUNLAR[$r['oyun']] ?? $r['oyun']).' ('.h($r['alan']).(empty($r['mod']) ? '' : ', kapsamlı').') · <b>'.(int)$r['puan'].' puan</b></small><input type="hidden" name="t" value="'.h($t).'"><input type="hidden" name="skor" value="'.h($r['id']).'">'.($r['onay']?'':'<button name="is" value="onay">Onayla ve sıralamaya al</button>').'<button name="is" value="sil" style="background:#A23B1E">Sil</button></form>';
     echo '</details>';
   }
   $sira = siralama($l);

@@ -2,18 +2,18 @@
 require __DIR__.'/ortak.php';
 // Oyunları açılan alanlar. Yeterli kelime biriken alan buraya eklenir.
 const ACIK = ['Bilişim'=>'Bilişim Teknolojileri', 'Elektrik'=>'Elektrik-Elektronik'];
-const EN_COK = ['kule'=>3000, 'devre'=>1500, 'yagmur'=>3000, 'resim'=>300, 'bulmaca'=>300];
+const EN_COK = ['kule'=>3000, 'devre'=>1500, 'yagmur'=>3000, 'resim'=>300, 'bulmaca'=>300, 'kosu'=>2000];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') { // sonuç gönderme: onay bekler
   header('Content-Type: application/json; charset=utf-8');
   $al = fn($k) => is_string($_POST[$k] ?? null) ? trim(preg_replace('/\s+/u', ' ', $_POST[$k])) : '';
-  $ad = mb_substr($al('ad'), 0, 30); $soyad = mb_substr($al('soyad'), 0, 30); $sinif = $al('sinif'); $oyun = $al('oyun'); $alan = $al('alan'); $puan = (int)$al('puan');
+  $ad = mb_substr($al('ad'), 0, 30); $soyad = mb_substr($al('soyad'), 0, 30); $sinif = $al('sinif'); $oyun = $al('oyun'); $alan = $al('alan'); $puan = (int)$al('puan'); $mod = $al('mod') === 'kapsamli' ? 'kapsamli' : '';
   if (!preg_match('/^\p{L}[\p{L} .\'-]*$/u', $ad) || !preg_match('/^\p{L}[\p{L} .\'-]*$/u', $soyad) || !in_array($sinif, siniflar(), true)
       || !isset(OYUNLAR[$oyun]) || !isset(ACIK[$alan]) || $puan < 1 || $puan > EN_COK[$oyun]) { http_response_code(400); echo '{"ok":false}'; exit; }
-  $yeni = ['id'=>bin2hex(random_bytes(8)), 'tarih'=>date('Y-m-d H:i'), 'ad'=>$ad, 'soyad'=>$soyad, 'sinif'=>$sinif, 'oyun'=>$oyun, 'alan'=>$alan, 'puan'=>$puan, 'onay'=>false];
+  $yeni = ['id'=>bin2hex(random_bytes(8)), 'tarih'=>date('Y-m-d H:i'), 'ad'=>$ad, 'soyad'=>$soyad, 'sinif'=>$sinif, 'oyun'=>$oyun, 'alan'=>$alan, 'mod'=>$mod, 'puan'=>$puan, 'onay'=>false];
   $durum = 'bekliyor';
   degistir(function ($v) use ($yeni, &$durum) {
-    $ayni = fn($r) => ogrenci($r) === ogrenci($yeni) && $r['oyun'] === $yeni['oyun'] && $r['alan'] === $yeni['alan'];
+    $ayni = fn($r) => ogrenci($r) === ogrenci($yeni) && $r['oyun'] === $yeni['oyun'] && $r['alan'] === $yeni['alan'] && ($r['mod'] ?? '') === $yeni['mod'];
     foreach ($v as $r) if ($ayni($r) && $r['puan'] >= $yeni['puan']) { $durum = 'dusuk'; return $v; }
     $v = array_values(array_filter($v, fn($r) => $r['onay'] || !$ayni($r)));
     if (count(array_filter($v, fn($r) => !$r['onay'])) >= 500) { $durum = 'dolu'; return $v; }
@@ -29,10 +29,16 @@ foreach (ACIK as $k => $tam) {
     $gorulen[sade($r['kelime'])] = true; $veri[$k][] = [$r['kelime'], $r['anlam']];
   }
 }
+// Kapsamlı mod: sözlükte olmayan alan terimleri (ek.php varsa). Sözlüğe girmiş olanlar tekrar eklenmez.
+$ek = [];
+if (is_file(__DIR__.'/ek.php')) {
+  $var = kullanilanlar(array_filter(oku(), fn($r) => $r['onay']));
+  foreach (require __DIR__.'/ek.php' as $k => $l) foreach ($l as $c) if (isset(ACIK[$k]) && !array_intersect_key(array_flip(anahtarlar($c[0])), $var)) $ek[$k][] = [$c[0], $c[1], 1];
+}
 $sira = [];
 $skor = array_filter(oku(SKOR), fn($r) => $r['onay']);
 usort($skor, fn($a,$b) => $b['puan'] <=> $a['puan']);
-foreach ($skor as $r) { $k = $r['alan'].'|'.$r['oyun']; if (count($sira[$k] ?? []) < 10) $sira[$k][] = [$r['ad'].' '.mb_substr($r['soyad'], 0, 1).'.', $r['sinif'], (int)$r['puan']]; }
+foreach ($skor as $r) { $k = $r['alan'].'|'.$r['oyun'].'|'.($r['mod'] ?? ''); if (count($sira[$k] ?? []) < 10) $sira[$k][] = [$r['ad'].' '.mb_substr($r['soyad'], 0, 1).'.', $r['sinif'], (int)$r['puan']]; }
 $json = fn($x) => json_encode($x, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE);
 header('Cache-Control: no-store');
 ?><!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -75,17 +81,17 @@ ol{padding-left:26px;line-height:1.8}
 @media print{body{background:#fff!important;color:#000}body *{color:#000!important}.yok{display:none!important}.izgara input{border:1px solid #000;color:transparent!important}}
 </style></head><body><main id="m"></main>
 <script>
-const V=<?= $json((object)$veri) ?>, SIRA=<?= $json((object)$sira) ?>, OYUN=<?= $json(OYUNLAR) ?>, SINIF=<?= $json(siniflar()) ?>;
-const ACIKLAMA={kule:"Anlamı oku, terimi bul, kuleni yükselt. 60 saniye.",devre:"Terimleri anlamlarına bağla, lambayı yak.",yagmur:"Düşen terimlerden doğrusunu yere değmeden yakala.",resim:"Her doğru cevap gizli resmin bir parçasını açar.",bulmaca:"Anlamlardan terimleri bul, kareleri doldur."};
+const V=<?= $json((object)$veri) ?>, SIRA=<?= $json((object)$sira) ?>, EK=<?= $json((object)$ek) ?>, OYUN=<?= $json(OYUNLAR) ?>, SINIF=<?= $json(siniflar()) ?>;
+const ACIKLAMA={kule:"Anlamı oku, terimi bul, kuleni yükselt. 60 saniye.",devre:"Terimleri anlamlarına bağla, lambayı yak.",yagmur:"Düşen terimlerden doğrusunu yere değmeden yakala.",resim:"Her doğru cevap gizli resmin bir parçasını açar.",bulmaca:"Anlamlardan terimleri bul, kareleri doldur.",kosu:"Koş, engelden atla, doğru terimin kapısından geç. 12 kapıda okula ulaş."};
 const $=id=>document.getElementById(id), m=$("m");
 const kar=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const buyuk=s=>s.toLocaleUpperCase("tr");
 function hatirla(k,v){try{if(v===undefined)return localStorage.getItem(k)||"";localStorage.setItem(k,v)}catch(e){return""}}
-let alan="", nesil=0, K=[];
+let alan="", nesil=0, K=[], mod=hatirla("oy-mod")=="kapsamli"?"kapsamli":"";
 // Anlam içinde terim geçiyorsa gizlenir, uzun anlam kısaltılır.
 function ipucu(c,n=170){let t=c[1];c[0].split(/[\s()\/]+/).filter(w=>w.length>2).forEach(w=>{t=t.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"[\\p{L}]*","giu"),"•••")});
-return t.length>n?t.slice(0,t.lastIndexOf(" ",n))+"…":t}
+return (t.length>n?t.slice(0,t.lastIndexOf(" ",n))+"…":t)+(c[2]?" (ek terim)":"")}
 const secenek=c=>kar([c,...kar(K.filter(x=>x!==c)).slice(0,3)]);
 function deste(){let d=[];return()=>{if(!d.length)d=kar(K);return d.pop()}}
 function ekran(html){m.innerHTML=html}
@@ -94,25 +100,26 @@ function bas(){nesil++;document.body.dataset.alan=alan="";
 ekran(`<h1>Oyna-Öğren</h1><p><b>Oynayarak Öğreniyorum</b></p><p class="soluk">Bu oyunlardaki kelimeler, sözlük dizininde kendi alanınızda yer alan kelimelerden oluşur. Yeterli veri biriktiğinde henüz açılmayan alanlardan da oyunlar eklenecektir.</p><h2>Alanını seç</h2>
 <div class="iki">${["Bilişim","Elektrik","Metal","Mobilya"].map(a=>(V[a]||[]).length>=8?`<button class="ana" data-a="${a}" style="--r:${a=="Elektrik"?"#ffd34d":"#4dffa8"}">${a}<br><small>${V[a].length} terim</small></button>`:`<button disabled>${a}<br><small>yakında</small></button>`).join("")}</div>
 <p><a href="dizin.php">Sözlük dizinine dön</a></p>`);
-m.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{alan=b.dataset.a;K=V[alan];menu()})}
-function menu(){nesil++;document.body.dataset.alan=alan;
+m.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{alan=b.dataset.a;menu()})}
+function menu(){nesil++;document.body.dataset.alan=alan;const ekli=(EK[alan]||[]).length;if(!ekli)mod="";K=mod?V[alan].concat(EK[alan]):V[alan];
 ekran(`<h1>Oyna-Öğren</h1><p class="soluk">${alan} atölyesi · ${K.length} terim</p>
+${ekli?`<div class="iki"><button data-m="" class="${mod?"":"sec"}">📘 Sözlüğümüz<br><small>${V[alan].length} terim</small></button><button data-m="kapsamli" class="${mod?"sec":""}">📚 Kapsamlı<br><small>+${ekli} ek terim</small></button></div>`:""}
 ${Object.entries(OYUN).map(([k,a])=>`<button class="kart" data-o="${k}"><b>${a}</b><span>${ACIKLAMA[k]}</span></button>`).join("")}
 <button class="kart" data-o="duello"><b>Sınıf Düellosu</b><span>Akıllı tahtada iki takım aynı soruya karşılıklı cevap verir.</span></button>
 <button id="geri">← Alan değiştir</button>`);
-m.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>b.dataset.o=="duello"?duello():giris(b.dataset.o));dugme($("geri"),bas)}
-function tablo(o){const l=SIRA[alan+"|"+o]||[];return l.length?`<h2>🏆 Sıralama</h2><ol>${l.map(r=>`<li>${esc(r[0])} <small>${esc(r[1])}</small> — <b>${r[2]}</b></li>`).join("")}</ol>`:`<p class="soluk">Sıralama henüz boş. İlk sen ol.</p>`}
+m.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>b.dataset.o=="duello"?duello():giris(b.dataset.o));dugme($("geri"),bas);m.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{mod=b.dataset.m;hatirla("oy-mod",mod);menu()})}
+function tablo(o){const l=SIRA[alan+"|"+o+"|"+mod]||[];return l.length?`<h2>🏆 Sıralama${mod?" · Kapsamlı":""}</h2><ol>${l.map(r=>`<li>${esc(r[0])} <small>${esc(r[1])}</small> — <b>${r[2]}</b></li>`).join("")}</ol>`:`<p class="soluk">Sıralama henüz boş. İlk sen ol.</p>`}
 function giris(o){nesil++;
 ekran(`<h2>${OYUN[o]}</h2><p>${ACIKLAMA[o]}</p><input id="ad" maxlength="30" placeholder="Adın" value="${esc(hatirla("oy-ad"))}"><input id="soyad" maxlength="30" placeholder="Soyadın" value="${esc(hatirla("oy-soyad"))}">
 <select id="sinif"><option value="">Sınıfını seç</option>${SINIF.map(s=>`<option${hatirla("oy-sinif")==s?" selected":""}>${s}</option>`).join("")}</select>
 <p class="soluk" id="uyari">Sonucun öğretmen onayından sonra sıralamada görünür.</p><button class="ana" id="basla">BAŞLA</button><button id="geri">← Oyunlar</button>${tablo(o)}`);
 dugme($("geri"),menu);dugme($("basla"),()=>{const k={ad:$("ad").value.trim(),soyad:$("soyad").value.trim(),sinif:$("sinif").value};
 if(!k.ad||!k.soyad||!k.sinif){$("uyari").textContent="Adını, soyadını yaz ve sınıfını seç.";return}
-for(const x in k)hatirla("oy-"+x,k[x]);nesil++;({kule,devre,yagmur,resim,bulmaca})[o](p=>son(o,Math.round(p),k))})}
+for(const x in k)hatirla("oy-"+x,k[x]);nesil++;({kule,devre,yagmur,resim,bulmaca,kosu})[o](p=>son(o,Math.round(p),k))})}
 function son(o,p,k){nesil++;
 ekran(`<h2>${OYUN[o]}</h2><h1>${p} puan</h1><p id="durum" class="soluk">${p?"Gönderiliyor…":""}</p><button class="ana" id="tekrar">TEKRAR OYNA</button><button id="geri">← Oyunlar</button>${tablo(o)}`);
 dugme($("tekrar"),()=>giris(o));dugme($("geri"),menu);if(!p)return;const d=$("durum");
-fetch("oyun.php",{method:"POST",body:new URLSearchParams({...k,oyun:o,alan,puan:p})}).then(r=>r.json()).then(j=>{d.textContent=j.durum=="bekliyor"?"Sonucun öğretmene gönderildi. Onaylanınca sıralamada görünür.":j.durum=="dusuk"?"Daha yüksek bir sonucun zaten var.":"Sonuç şu an alınamıyor."}).catch(()=>d.textContent="Sonuç gönderilemedi.")}
+fetch("oyun.php",{method:"POST",body:new URLSearchParams({...k,oyun:o,alan,mod,puan:p})}).then(r=>r.json()).then(j=>{d.textContent=j.durum=="bekliyor"?"Sonucun öğretmene gönderildi. Onaylanınca sıralamada görünür.":j.durum=="dusuk"?"Daha yüksek bir sonucun zaten var.":"Sonuç şu an alınamıyor."}).catch(()=>d.textContent="Sonuç gönderilemedi.")}
 const cikis=()=>`<button id="cik" style="padding:6px 10px">✕</button>`;
 
 function kule(bitir){const n=nesil,cek=deste();let puan=0,seri=0,bl=[],sars=0,cv,kilit;const son=Date.now()+60000,renk=getComputedStyle(document.body).getPropertyValue("--r").trim();
@@ -163,6 +170,50 @@ secenek(cv).forEach(x=>{const b=document.createElement("button");b.textContent=x
 if(d)$("r").children[acik.pop()].classList.add("ac");else{yanlis++;[...$("sk").children].find(e=>e.textContent===cv[0]).classList.add("d")}
 setTimeout(()=>{if(n!=nesil)return;acik.length?sor():bitir(puan())},acik.length?(d?600:1300):2200)};$("sk").append(b)})}
 sor()}
+
+// Sözlük Koşusu: üç şeritli koridorda doğru terimin kapısından geçilir.
+function kosu(bitir){const n=nesil,cek=deste(),el=alan=="Elektrik",R=el?"#ffd34d":"#4dffa8";let serit=1,x=1,zipla=0,vz=0,can=3,puan=0,kapi=0,tas=0,hiz=.15,yol=0,onceki=null,cv,sec,z,nesne,flas=0,flasR="";
+ekran(`<div class="ust">${cikis()}<span id="p"></span><span id="c"></span></div><div class="soru" id="q"></div><canvas id="c3" style="height:56dvh;touch-action:none"></canvas><div class="iki" style="grid-template-columns:1fr 1fr 1fr"><button id="sol">◀</button><button id="up">⤒ Zıpla</button><button id="sag">▶</button></div><p class="soluk">Ekranda kaydır: sağa, sola, yukarı.</p>`);dugme($("cik"),menu);
+const lk=document.createElement("div");lk.className="resim";document.body.append(lk);const logo=new Image();logo.src=getComputedStyle(lk).backgroundImage.slice(5,-2);lk.remove();
+const git=d=>serit=Math.max(0,Math.min(2,serit+d)),atla=()=>{if(!zipla)vz=3.4};
+dugme($("sol"),()=>git(-1));dugme($("sag"),()=>git(1));dugme($("up"),atla);
+const c=$("c3");let bx,by;c.onpointerdown=e=>{bx=e.clientX;by=e.clientY};c.onpointerup=e=>{const dx=e.clientX-bx,dy=e.clientY-by;if(dy<-30&&-dy>Math.abs(dx))atla();else if(Math.abs(dx)>30)git(dx>0?1:-1);else git(e.offsetX<c.clientWidth/2?-1:1)};
+document.onkeydown=e=>{if(n!=nesil)return;if(e.key=="ArrowLeft")git(-1);if(e.key=="ArrowRight")git(1);if(e.key=="ArrowUp"||e.key==" "){e.preventDefault();atla()}};
+function yeni(){cv=cek();sec=kar([cv,...kar(K.filter(y=>y!==cv)).slice(0,2)]);z=1;$("q").textContent=ipucu(cv,140);
+nesne=[{t:"engel",z:.72,l:Math.random()*3|0,h:false}];for(let i=0;i<4;i++)nesne.push({t:"tas",z:.55-i*.07,l:nesne.l??(nesne.l=Math.random()*3|0),h:false})}
+function ciz(t){if(n!=nesil)return;const dt=Math.min(.05,(t-(onceki??t))/1000);onceki=t;
+const r=devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;if(c.width!==Math.round(W*r)||c.height!==Math.round(H*r)){c.width=Math.round(W*r);c.height=Math.round(H*r)}const g=c.getContext("2d");g.setTransform(r,0,0,r,0,0);
+x+=(serit-x)*Math.min(1,dt*14);if(vz||zipla){zipla+=vz*dt*60;vz-=.2*dt*60;if(zipla<=0){zipla=0;vz=0}}
+yol+=dt*hiz;const uf=H*.27,oz=.86; // ufuk çizgisi, oyuncunun derinliği
+const olc=d=>1/(1+d*4.2), Y=d=>uf+(H*1.02-uf)*olc(d), X=(l,d)=>W/2+(l-1)*W*.33*olc(d), dort=(a,b,cc,dd,f)=>{g.fillStyle=f;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.lineTo(...cc);g.lineTo(...dd);g.fill()};
+let gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,el?"#161132":"#04201b");gr.addColorStop(.27,el?"#3b2f6b":"#0d4a3c");gr.addColorStop(.28,"#24303f");gr.addColorStop(1,"#46566b");g.fillStyle=gr;g.fillRect(0,0,W,H);
+if(logo.complete){const b=50+kapi*5;g.save();g.beginPath();g.arc(W/2,uf-b*.55,b/2,0,7);g.fillStyle="#fff";g.shadowColor=R;g.shadowBlur=20;g.fill();g.shadowBlur=0;g.clip();g.drawImage(logo,W/2-b/2,uf-b*1.05,b,b);g.restore()}
+const kenar=(s,d)=>W/2+s*W*.54*olc(d);
+for(let i=13;i>=0;i--){const d0=i*.09-(yol%.09),d1=d0+.09;if(d1<0)continue;const a=Math.max(0,d0),no=Math.floor(yol/.09)+i;
+dort([kenar(-1,d1),Y(d1)],[kenar(1,d1),Y(d1)],[kenar(1,a),Y(a)],[kenar(-1,a),Y(a)],no%2?"#3d4c60":"#354256");
+for(const s of[-1,1]){const h0=H*.62*olc(a),h1=H*.62*olc(d1);dort([kenar(s,d1),Y(d1)-h1],[kenar(s,a),Y(a)-h0],[kenar(s,a),Y(a)],[kenar(s,d1),Y(d1)],no%2?"#1d3553":"#172c46");
+dort([kenar(s,d1),Y(d1)-h1*.78],[kenar(s,a),Y(a)-h0*.78],[kenar(s,a),Y(a)-h0*.42],[kenar(s,d1),Y(d1)-h1*.42],no%3?"#0c1a2c":R+"55")}
+g.strokeStyle="#ffffff22";g.lineWidth=2;for(const l of[.5,1.5]){g.beginPath();g.moveTo(X(l,d1),Y(d1));g.lineTo(X(l,a),Y(a));g.stroke()}}
+z-=dt*hiz;for(const o of nesne)o.z-=dt*hiz;
+const kapiCiz=()=>{const k=olc(Math.max(0,z)),h=H*.34*k,w=W*.31*k,y=Y(Math.max(0,z));sec.forEach((s,l)=>{const px=X(l,Math.max(0,z));g.fillStyle="#0b1626ee";g.strokeStyle=R;g.lineWidth=5*k+1;g.beginPath();g.roundRect(px-w/2,y-h,w,h,10*k);g.fill();g.stroke();
+g.fillStyle="#fff";g.textAlign="center";const boy=Math.max(9,17*Math.min(1,k*1.5));g.font=`800 ${boy}px system-ui`;const sat=[""];s[0].split(" ").forEach(p=>{const d=(sat.at(-1)+" "+p).trim();g.measureText(d).width>w-8&&sat.at(-1)?sat.push(p):sat[sat.length-1]=d});sat.forEach((q,i)=>g.fillText(q,px,y-h*.62+i*boy*1.15,w-6))})};
+const nesneCiz=o=>{if(o.h||o.z<0||o.z>1)return;const k=olc(o.z),px=X(o.l,o.z),y=Y(o.z);if(o.t=="tas"){g.fillStyle="#ffd34d";g.shadowColor="#ffd34d";g.shadowBlur=14*k;g.beginPath();const s=17*k,a=y-26*k;g.moveTo(px,a-s);g.lineTo(px+s,a);g.lineTo(px,a+s);g.lineTo(px-s,a);g.fill();g.shadowBlur=0}
+else{const w=W*.24*k,h=46*k;g.fillStyle="#c2410c";g.fillRect(px-w/2,y-h,w,h);g.fillStyle="#fde68a";for(let i=0;i<4;i++)dort([px-w/2+i*w/4,y-h],[px-w/2+i*w/4+w/8,y-h],[px-w/2+i*w/4,y],[px-w/2+i*w/4-w/8<px-w/2?px-w/2:px-w/2+i*w/4-w/8,y],"#fde68a")}};
+kapiCiz();[...nesne].sort((a,b)=>b.z-a.z).forEach(nesneCiz);
+// oyuncu: arkadan görünen, önlüklü ve sırt çantalı öğrenci
+const py=H*.93-zipla,px=W/2+(x-1)*W*.3,adim=zipla?0:Math.sin(t/85),s=Math.min(W,400)/400;
+g.fillStyle="#0006";g.beginPath();g.ellipse(px,H*.935,34*s,9*s,0,0,7);g.fill();g.save();g.translate(px,py);g.scale(s,s);g.lineCap="round";
+g.strokeStyle="#1f2a44";g.lineWidth=15;for(const y of[-1,1]){g.beginPath();g.moveTo(y*11,-52);g.lineTo(y*13,-28+y*adim*7);g.lineTo(y*13,-7-Math.max(0,y*adim)*18);g.stroke()}
+g.strokeStyle="#2f6fb0";g.lineWidth=11;for(const y of[-1,1]){g.beginPath();g.moveTo(y*24,-100);g.lineTo(y*36,-78-y*adim*10);g.lineTo(y*34,-60-y*adim*16);g.stroke()}
+let gv=g.createLinearGradient(-28,0,28,0);gv.addColorStop(0,"#2c67a5");gv.addColorStop(.5,"#4b93d6");gv.addColorStop(1,"#24568c");g.fillStyle=gv;g.beginPath();g.roundRect(-27,-112,54,66,16);g.fill();
+g.fillStyle="#E8A93B";g.beginPath();g.roundRect(-18,-104,36,44,9);g.fill();g.fillStyle="#0E2A47";g.fillRect(-12,-92,24,3);g.fillRect(-12,-84,16,3);
+g.fillStyle="#c58c62";g.fillRect(-6,-120,12,10);g.fillStyle="#33241c";g.beginPath();g.arc(0,-130,17,0,7);g.fill();g.fillStyle=el?"#facc15":"#e5e7eb";if(el){g.beginPath();g.arc(0,-133,19,Math.PI,0);g.fill();g.fillRect(-22,-134,44,4)}else{g.strokeStyle="#4dffa8";g.lineWidth=5;g.beginPath();g.arc(0,-130,19,Math.PI,0);g.stroke();g.fillStyle="#4dffa8";g.fillRect(-23,-134,8,14);g.fillRect(15,-134,8,14)}g.restore();
+for(const o of nesne){if(!o.h&&o.z<=1-oz&&o.z>.04&&o.l===serit){if(o.t=="tas"){o.h=true;tas++;puan+=2}else if(zipla<28){o.h=true;can--;flas=1;flasR="#ef4444"}}}
+if(z<=1-oz){kapi++;if(sec[serit]===cv){puan+=20;hiz=Math.min(.28,hiz+.01);flas=1;flasR="#22c55e"}else{can--;flas=1;flasR="#ef4444";$("q").textContent="Doğrusu: "+cv[0]}yeni()}
+if(flas>0){g.globalAlpha=flas*.35;g.fillStyle=flasR;g.fillRect(0,0,W,H);g.globalAlpha=1;flas-=dt*2.5}
+$("p").textContent=`⭐ ${puan} · 💎 ${tas} · 🚪 ${kapi}/12`;$("c").textContent="❤️".repeat(Math.max(0,can));
+if(can<=0||kapi>=12){document.onkeydown=null;return bitir(puan+(can>0?can*20:0))}requestAnimationFrame(ciz)}
+yeni();requestAnimationFrame(ciz)}
 
 // Çengel bulmaca: tek kelimelik, yalnız harflerden oluşan terimler kesiştirilir.
 function yerlestir(){const aday=K.filter(c=>/^[\p{L}]{3,11}$/u.test(c[0]));let en=null;
