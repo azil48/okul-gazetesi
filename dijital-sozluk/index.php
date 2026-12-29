@@ -50,7 +50,7 @@ if ($kaydedilen) {
 <a href="index.php" style="display:block;background:#0B6E75;color:#fff;font-weight:600;padding:13px;border-radius:8px;text-decoration:none">Yeni kelime ekle</a></div>';
   alt(); exit;
 }
-echo '<a class="kutu" href="../?p=yazar" style="display:flex;align-items:center;gap:12px;background:#F2B134;color:#0B2038;text-decoration:none"><span aria-hidden="true" style="font-size:28px">✍</span><span><b style="display:block;font-size:19px">Yazar Ol</b><small style="color:#0B2038">Okul gazetesine yazını ve fotoğrafını gönder</small></span><span aria-hidden="true" style="margin-left:auto;font-size:24px">→</span></a>';
+echo '<a class="kutu" href="../?p=yazar" style="display:flex;align-items:center;gap:12px;background:#F2B134;color:#0B2038;text-decoration:none"><span aria-hidden="true" style="font-size:28px">✍</span><span><b style="display:block;font-size:19px">Yazar Ol</b><small style="color:#0B2038">Okul gazetesinde kendi içeriğinle sen de yer alabilirsin</small></span><span aria-hidden="true" style="margin-left:auto;font-size:24px">→</span></a>';
 if ($mesaj) echo '<div class="kutu" role="alert" style="background:#FFE3A3"><b>Gönderilmedi. '.h($mesaj).'</b></div>';
 $eski = fn($k) => h($al($k, 300));
 echo '<form method="post"><div class="kutu">
