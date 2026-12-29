@@ -1784,7 +1784,7 @@ function page_import()
 
 /* ---------- Yazar Ol: öğrencilerden gelen yazılar ---------- */
 const GONDERI_TUR = ['Haber', 'Yazı / Deneme', 'İnceleme', 'Şiir', 'Röportaj', 'Diğer'];
-const GONDERI_FOTO = 3;               // yazı başına fotoğraf
+const GONDERI_FOTO = 7;               // yazı başına fotoğraf
 const GONDERI_FOTO_MB = 10;
 function gonderi_siniflari() { $l = []; foreach ([9, 10, 11, 12] as $d) foreach (['AMP-A', 'AMP-B', 'AMP-C', 'AMP-D', 'AMP-E', 'ATP-A'] as $x) $l[] = "$d-$x"; return $l; }
 function gonderi_klasoru() { $d = data_dir() . '/yazilar'; if (!is_dir($d)) @mkdir($d, 0750, true); return $d; }
