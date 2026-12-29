@@ -77,6 +77,8 @@ function db()
     CREATE TABLE IF NOT EXISTS log(id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, who TEXT, action TEXT);
     CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT);
     CREATE TABLE IF NOT EXISTS links(id INTEGER PRIMARY KEY AUTOINCREMENT, news_id INTEGER NOT NULL REFERENCES news(id) ON DELETE CASCADE, yt TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS gonderi(id INTEGER PRIMARY KEY AUTOINCREMENT, ad TEXT NOT NULL, soyad TEXT NOT NULL, sinif TEXT NOT NULL,
+        tur TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, photos TEXT NOT NULL DEFAULT '', ip TEXT NOT NULL DEFAULT '', ts INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS links_news ON links(news_id);
     CREATE INDEX IF NOT EXISTS news_date ON news(news_date);
     CREATE INDEX IF NOT EXISTS files_news ON files(news_id);");
@@ -518,6 +520,8 @@ function head($title, $active = '')
     if ($u) {
         $cur = function ($k) use ($active) { return $active === $k ? ' aria-current="page"' : ''; };
         echo '<header class="top"><div class="in"><a class="brand" href="./">' . logo_html(40) . '<span class="bt"><small>Giresun Mesleki ve Teknik Anadolu Lisesi</small><b>Okul Gazetesi Veri Tabanı Sistemi</b></span></a><nav class="nav" aria-label="Ana menü"><a href="./"' . $cur('home') . '>Haberler</a>';
+        if (!is_admin()) echo '<a href="?p=yazar">Yazar Ol</a>';
+        if (is_admin()) { $gn = (int)row('SELECT COUNT(*) c FROM gonderi')['c']; echo '<a href="?p=gelen"' . $cur('gelen') . '>Gelen yazılar' . ($gn ? ' (' . $gn . ')' : '') . '</a>'; }
         if (is_admin()) echo '<a href="?p=users"' . $cur('users') . '>Kullanıcılar</a><a href="?p=settings"' . $cur('settings') . '>Ayarlar</a><a href="?p=export"' . $cur('export') . '>Yedek</a><a href="?p=log"' . $cur('log') . '>Kayıtlar</a>';
         echo '</nav><div class="who">';
         if (can('news')) echo '<a class="btn primary small add" href="?p=news_form">' . icon('plus') . 'Haber ekle</a>';
@@ -562,7 +566,7 @@ function auth_page($title, $lead, $body)
 {
     head($title, 'auth');
     echo '<div class="auth"><aside class="bp"><div>' . logo_html(132) . '<h2 class="wm"><span class="sch">Giresun Mesleki ve Teknik Anadolu Lisesi</span><span class="bg1">Okul <span>Gazetesi</span></span><span class="db">Veri Tabanı Sistemi</span></h2>'
-        . '<a class="sozluk" href="dijital-sozluk/"><span class="hrf" aria-hidden="true">Aa</span><span><b>Dijital Mesleki Sözlük</b><small>Kelimeni ekle, sözlüğü keşfet</small></span><span class="ok" aria-hidden="true">→</span></a></div><p>Haberler, fotoğraflar, videolar ve belgeler tek arşivde. Yalnızca yetkili kullanıcılar girebilir.</p></aside>'
+        . '<a class="sozluk" href="dijital-sozluk/"><span class="hrf" aria-hidden="true">Aa</span><span><b>Dijital Mesleki Sözlük</b><small>Kelimeni ekle, sözlüğü keşfet</small></span><span class="ok" aria-hidden="true">→</span></a><a class="sozluk" href="?p=yazar"><span class="hrf" aria-hidden="true">✍</span><span><b>Yazar Ol</b><small>Gazeteye yazını ve fotoğrafını gönder</small></span><span class="ok" aria-hidden="true">→</span></a></div><p>Haberler, fotoğraflar, videolar ve belgeler tek arşivde. Yalnızca yetkili kullanıcılar girebilir.</p></aside>'
         . '<section class="af"><div><h1 style="font-size:2.2rem">' . e($title) . '</h1>' . ($lead !== '' ? '<p class="sub">' . e($lead) . '</p>' : '') . $body . '</div></section></div>';
     foot();
 }
@@ -1778,6 +1782,154 @@ function page_import()
     go($nNews ? './' : '?p=export');
 }
 
+/* ---------- Yazar Ol: öğrencilerden gelen yazılar ---------- */
+const GONDERI_TUR = ['Haber', 'Yazı / Deneme', 'İnceleme', 'Şiir', 'Röportaj', 'Diğer'];
+const GONDERI_FOTO = 3;               // yazı başına fotoğraf
+const GONDERI_FOTO_MB = 10;
+function gonderi_siniflari() { $l = []; foreach ([9, 10, 11, 12] as $d) foreach (['AMP-A', 'AMP-B', 'AMP-C', 'AMP-D', 'AMP-E', 'ATP-A'] as $x) $l[] = "$d-$x"; return $l; }
+function gonderi_klasoru() { $d = data_dir() . '/yazilar'; if (!is_dir($d)) @mkdir($d, 0750, true); return $d; }
+function gonderi_fotolari($g) { return array_values(array_filter(explode(',', (string)$g['photos']), function ($f) { return (bool)preg_match('/^[a-f0-9]{32}\.jpg$/', $f); })); }
+// Yüklenen resmi baştan çizip JPEG olarak kaydeder: konum gibi gizli bilgiler ve resim olmayan içerik ayıklanır.
+function gonderi_foto_kaydet($tmp)
+{
+    if (!function_exists('imagecreatefromstring')) return null;
+    $i = @getimagesize($tmp);
+    if (!$i || !in_array($i[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true) || $i[0] * $i[1] > 40000000) return null;
+    $im = @imagecreatefromstring((string)@file_get_contents($tmp));
+    if (!$im) return null;
+    $o = 1;
+    if ($i[2] === IMAGETYPE_JPEG && function_exists('exif_read_data')) { $x = @exif_read_data($tmp); $o = isset($x['Orientation']) ? (int)$x['Orientation'] : 1; }
+    $w = imagesx($im); $h = imagesy($im); $sc = min(1, 2000 / max($w, $h));
+    $nw = max(1, (int)round($w * $sc)); $nh = max(1, (int)round($h * $sc));
+    $out = imagecreatetruecolor($nw, $nh);
+    imagefill($out, 0, 0, imagecolorallocate($out, 255, 255, 255));
+    imagecopyresampled($out, $im, 0, 0, 0, 0, $nw, $nh, $w, $h);
+    $deg = [3 => 180, 6 => -90, 8 => 90];
+    if (isset($deg[$o])) { $r = @imagerotate($out, $deg[$o], 0); if ($r) $out = $r; }
+    $ad = bin2hex(random_bytes(16)) . '.jpg';
+    return @imagejpeg($out, gonderi_klasoru() . '/' . $ad, 86) ? $ad : null;
+}
+function page_yazar()
+{
+    $v = ['ad' => '', 'soyad' => '', 'sinif' => '', 'tur' => '', 'title' => '', 'body' => ''];
+    $err = [];
+    if (is_post()) {
+        if (!$_POST) $err[] = 'Dosyalar çok büyük. Daha küçük fotoğraf seçip yeniden deneyin.';
+        else {
+            check_csrf();
+            foreach ($v as $k => $_) $v[$k] = trim(isset($_POST[$k]) && is_string($_POST[$k]) ? $_POST[$k] : '');
+            $v['body'] = str_replace("\r\n", "\n", $v['body']);
+            if (!empty($_POST['site'])) go('?p=yazar&ok=1'); // robot tuzağı
+            if ($v['ad'] === '' || $v['soyad'] === '') $err[] = 'Adınızı ve soyadınızı yazın.';
+            if (mb_strlen($v['ad']) > 40 || mb_strlen($v['soyad']) > 40) $err[] = 'Ad ya da soyad çok uzun.';
+            if (!in_array($v['sinif'], gonderi_siniflari(), true)) $err[] = 'Sınıfınızı seçin.';
+            if (!in_array($v['tur'], GONDERI_TUR, true)) $err[] = 'Yazının türünü seçin.';
+            if ($v['title'] === '' || mb_strlen($v['title']) > 150) $err[] = 'Başlık yazın (en çok 150 karakter).';
+            if ($v['body'] === '' || mb_strlen($v['body']) > 20000) $err[] = 'Yazınızın metnini ekleyin (en çok 20.000 karakter).';
+            if (empty($_POST['onay'])) $err[] = 'Alttaki onay kutusunu işaretleyin.';
+            $ip = substr(hash('sha256', isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : ''), 0, 16);
+            if ((int)row('SELECT COUNT(*) c FROM gonderi WHERE ip=? AND ts>?', [$ip, time() - 3600])['c'] >= 10 || (int)row('SELECT COUNT(*) c FROM gonderi')['c'] >= 300)
+                $err[] = 'Şu an yeni yazı alınamıyor. Lütfen daha sonra deneyin.';
+            $files = [];
+            if (isset($_FILES['foto']['name']) && is_array($_FILES['foto']['name']))
+                foreach ($_FILES['foto']['name'] as $n => $name)
+                    if ($_FILES['foto']['error'][$n] !== UPLOAD_ERR_NO_FILE)
+                        $files[] = [$_FILES['foto']['error'][$n], $_FILES['foto']['tmp_name'][$n], $_FILES['foto']['size'][$n]];
+            if (count($files) > GONDERI_FOTO) $err[] = 'En çok ' . GONDERI_FOTO . ' fotoğraf ekleyebilirsiniz.';
+            $saved = [];
+            if (!$err) foreach ($files as $f) {
+                $ad = ($f[0] === UPLOAD_ERR_OK && $f[2] <= GONDERI_FOTO_MB * 1048576 && is_uploaded_file($f[1])) ? gonderi_foto_kaydet($f[1]) : null;
+                if (!$ad) { $err[] = 'Fotoğraflardan biri yüklenemedi. JPG ya da PNG olmalı, en çok ' . GONDERI_FOTO_MB . ' MB.'; break; }
+                $saved[] = $ad;
+            }
+            if ($err) foreach ($saved as $f) @unlink(gonderi_klasoru() . '/' . $f);
+            else {
+                q('INSERT INTO gonderi(ad,soyad,sinif,tur,title,body,photos,ip,ts) VALUES(?,?,?,?,?,?,?,?,?)', [$v['ad'], $v['soyad'], $v['sinif'], $v['tur'], $v['title'], $v['body'], implode(',', $saved), $ip, time()]);
+                notify('Yeni öğrenci yazısı', ['', 'Onay bekleyen yeni bir yazı geldi.']);
+                go('?p=yazar&ok=1');
+            }
+        }
+    }
+    head('Yazar Ol', 'auth');
+    echo '<style>.yz{max-width:640px;margin:0 auto;padding:22px 16px 60px}.yz h1{margin-bottom:8px}.yz .kt{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-top:18px}
+.yz label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}.yz input:not([type=checkbox]),.yz select,.yz textarea{width:100%;font-size:16px;padding:11px;border:1.5px solid var(--line);border-radius:var(--rs);background:#fff}
+.yz textarea{font-family:var(--read);line-height:1.6;min-height:260px}.yz .iki{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.yz .ok{display:flex;gap:10px;align-items:flex-start;font-weight:400}.yz .ok input{width:22px;height:22px;flex:none;margin-top:2px}
+.yz .btn{width:100%;margin-top:16px}.yz .ip{font-size:13px;color:var(--ink2);margin:4px 0 0}</style><div class="yz">';
+    echo '<div style="text-align:center">' . logo_html(88) . '<h1>Yazar Ol</h1><p class="sub">Okulumuzda ikinci dönem çıkarılacak okul gazetesinde yazılarınız ve incelemelerinizle siz de yer alabilirsiniz.</p></div>';
+    if (isset($_GET['ok']) && !is_post()) {
+        echo '<div class="kt" role="status" style="text-align:center"><h2>✅ Yazınız ulaştı!</h2><p>Teşekkür ederiz. Öğretmeniniz inceleyecek; yeniden göndermenize gerek yok.</p><a class="btn primary" href="?p=yazar">Yeni yazı gönder</a></div>';
+    } else {
+        if ($err) echo '<div class="msg err" role="alert" style="margin-top:18px">Gönderilmedi: ' . e(implode(' ', $err)) . '</div>';
+        $sec = function ($list, $cur) { $o = '<option value="">Seçin</option>'; foreach ($list as $x) $o .= '<option' . ($x === $cur ? ' selected' : '') . '>' . e($x) . '</option>'; return $o; };
+        echo '<form class="kt" method="post" enctype="multipart/form-data" action="?p=yazar">' . csrf_field()
+            . '<div class="iki"><div><label for="ad">Adınız</label><input id="ad" name="ad" required maxlength="40" value="' . e($v['ad']) . '"></div><div><label for="soyad">Soyadınız</label><input id="soyad" name="soyad" required maxlength="40" value="' . e($v['soyad']) . '"></div></div>'
+            . '<div class="iki"><div><label for="sinif">Sınıfınız</label><select id="sinif" name="sinif" required>' . $sec(gonderi_siniflari(), $v['sinif']) . '</select></div><div><label for="tur">Yazı türü</label><select id="tur" name="tur" required>' . $sec(GONDERI_TUR, $v['tur']) . '</select></div></div>'
+            . '<label for="title">Başlık</label><input id="title" name="title" required maxlength="150" value="' . e($v['title']) . '">'
+            . '<label for="body">Metin</label><textarea id="body" name="body" required maxlength="20000">' . e($v['body']) . '</textarea>'
+            . '<label for="foto">Fotoğraf (isteğe bağlı, en çok ' . GONDERI_FOTO . ')</label><input id="foto" type="file" name="foto[]" accept="image/jpeg,image/png,image/webp" multiple><p class="ip">Her fotoğraf en çok ' . GONDERI_FOTO_MB . ' MB.</p>'
+            . '<input name="site" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">'
+            . '<label class="ok"><input type="checkbox" name="onay" value="1" required><span>Yazı bana aittir. Eklediğim fotoğraflarda görünen kişilerden izin aldım. Uygun görülürse adımla okul gazetesinde yayımlanabilir.</span></label>'
+            . '<button class="btn primary" type="submit" id="gonder">Gönder</button></form>';
+        echo '<script>(function(){var f=document.getElementById("foto"),b=document.getElementById("gonder");if(!f)return;f.onchange=function(){var m="";if(f.files.length>' . GONDERI_FOTO . ')m="En çok ' . GONDERI_FOTO . ' fotoğraf seçin.";for(var i=0;i<f.files.length;i++)if(f.files[i].size>' . (GONDERI_FOTO_MB * 1048576) . ')m="Fotoğraf çok büyük.";f.setCustomValidity(m);if(m)f.reportValidity();};f.form.addEventListener("submit",function(){setTimeout(function(){b.disabled=true;b.textContent="Gönderiliyor…";},0);});})();</script>';
+    }
+    echo '<p style="text-align:center;margin-top:18px"><a href="dijital-sozluk/">Dijital Mesleki Sözlük</a></p></div>';
+    foot();
+}
+function page_gelen()
+{
+    need_admin();
+    $l = rows('SELECT * FROM gonderi ORDER BY ts DESC');
+    head('Gelen yazılar', 'gelen');
+    echo '<div class="phead"><div><h1>Gelen yazılar</h1><p class="sub">Öğrencilerin “Yazar Ol” sayfasından gönderdikleri. Bunları yalnız siz görürsünüz. Sayfanın adresi: <a href="?p=yazar">Yazar Ol</a></p></div></div>';
+    if (!$l) echo '<div class="state"><strong>Bekleyen yazı yok</strong></div>';
+    foreach ($l as $g) {
+        $id = (int)$g['id'];
+        echo '<article class="sec" style="background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px"><h2 style="font-size:1.4rem">' . e($g['title']) . '</h2><p class="sub" style="margin:0 0 12px"><b>' . e($g['ad'] . ' ' . $g['soyad']) . '</b> · ' . e($g['sinif']) . ' · ' . e($g['tur']) . ' · ' . e(tr_date(date('Y-m-d', (int)$g['ts']))) . '</p><div class="read">' . e($g['body']) . '</div>';
+        $fs = gonderi_fotolari($g);
+        if ($fs) { echo '<div class="gal" style="margin-bottom:14px">'; foreach ($fs as $n => $_) echo '<a href="?p=gelen_foto&amp;id=' . $id . '&amp;n=' . $n . '" data-lb><img src="?p=gelen_foto&amp;id=' . $id . '&amp;n=' . $n . '" alt="Fotoğraf ' . ($n + 1) . '" style="width:100%;height:100%;object-fit:cover"></a>'; echo '</div>'; }
+        echo '<form method="post" action="?p=gelen_islem" class="row">' . csrf_field() . '<input type="hidden" name="id" value="' . $id . '"><button class="btn primary" name="is" value="haber">Haber arşivine aktar</button><button class="btn danger" name="is" value="sil" data-arm="Silinsin mi? Tekrar dokunun">Sil</button></form></article>';
+    }
+    foot();
+}
+function page_gelen_foto()
+{
+    need_admin();
+    $g = row('SELECT * FROM gonderi WHERE id=?', [(int)(isset($_GET['id']) ? $_GET['id'] : 0)]);
+    $fs = $g ? gonderi_fotolari($g) : [];
+    $n = (int)(isset($_GET['n']) ? $_GET['n'] : 0);
+    $path = isset($fs[$n]) ? gonderi_klasoru() . '/' . $fs[$n] : '';
+    if ($path === '' || !is_file($path)) { http_response_code(404); exit('Dosya bulunamadı.'); }
+    header('Content-Type: image/jpeg'); header('Cache-Control: private, max-age=600'); header('Content-Length: ' . filesize($path));
+    readfile($path); exit;
+}
+function page_gelen_islem()
+{
+    need_admin();
+    if (!is_post()) go('?p=gelen');
+    check_csrf();
+    $is = isset($_POST['is']) ? (string)$_POST['is'] : '';
+    db()->exec('BEGIN IMMEDIATE'); // iki kez dokunulsa da aynı yazı iki kez aktarılmaz
+    $g = row('SELECT * FROM gonderi WHERE id=?', [(int)(isset($_POST['id']) ? $_POST['id'] : 0)]);
+    if (!$g || !in_array($is, ['haber', 'sil'], true)) { db()->exec('ROLLBACK'); go('?p=gelen'); }
+    $fs = gonderi_fotolari($g);
+    $nid = 0;
+    if ($is === 'haber') {
+        $u = me(); $now = time();
+        q('INSERT INTO news(title,body,news_date,author,user_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?)', [$g['title'], $g['body'], date('Y-m-d'), $g['ad'] . ' ' . $g['soyad'] . ' (' . $g['sinif'] . ')', $u['id'], $now, $now]);
+        $nid = (int)db()->lastInsertId();
+        foreach ($fs as $n => $f) {
+            $src = gonderi_klasoru() . '/' . $f; $dst = data_dir() . '/uploads/' . $f;
+            if (is_file($src) && @copy($src, $dst)) q('INSERT INTO files(news_id,kind,orig,stored,size,created_at) VALUES(?,?,?,?,?,?)', [$nid, 'image', 'foto-' . ($n + 1) . '.jpg', $f, filesize($dst), $now]);
+        }
+    }
+    q('DELETE FROM gonderi WHERE id=?', [$g['id']]);
+    db()->exec('COMMIT');
+    foreach ($fs as $f) @unlink(gonderi_klasoru() . '/' . $f);
+    logit(($is === 'haber' ? 'Öğrenci yazısı habere aktarıldı: ' : 'Öğrenci yazısı silindi: ') . $g['title']);
+    if ($is === 'haber') { flash('Yazı haber arşivine aktarıldı. Buradan düzenleyebilirsiniz.'); go('?p=news&id=' . $nid); }
+    flash('Yazı silindi.'); go('?p=gelen');
+}
+
 /* ---------- Başlangıç ---------- */
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
 header('X-Frame-Options: DENY');
@@ -1794,7 +1946,7 @@ session_start();
 
 if (isset($_GET['f'])) page_file();
 $p = isset($_GET['p']) ? $_GET['p'] : 'home';
-$routes = ['home', 'login', 'setup', 'logout', 'news', 'news_form', 'news_delete', 'users', 'user', 'account', 'log', 'export', 'import', 'settings', 'backup_dl', 'logo'];
+$routes = ['home', 'login', 'setup', 'logout', 'news', 'news_form', 'news_delete', 'users', 'user', 'account', 'log', 'export', 'import', 'settings', 'backup_dl', 'logo', 'yazar', 'gelen', 'gelen_foto', 'gelen_islem'];
 if (!in_array($p, $routes, true)) $p = 'home';
 if ($p === 'home' && !me()) $p = 'login';
 if (me() && !is_post() && $p !== 'backup_dl' && $p !== 'export' && $p !== 'logo') register_shutdown_function(function () { @session_write_close(); if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request(); auto_backup_maybe(); });
